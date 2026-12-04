@@ -130,8 +130,8 @@ bash scripts/test.sh      # runs all checks
 ```
 
 The hooks and scripts find `.venv` by themselves; it does not have to be activated. Another interpreter can be named in
-the `PYTHON` environment variable. Firmware host tests will also need CMake and a C compiler; the tools and their
-versions are fixed together with the first firmware code.
+the `PYTHON` environment variable. The firmware tools (CMake, Ninja, Arm GNU Toolchain, a host C compiler,
+STM32CubeProgrammer) and their versions are listed in [firmware/README.md](../firmware/README.md).
 
 - `pre-commit` hook: runs `scripts/test.sh` on a copy of the **staged** files, so unstaged changes do not hide errors;
   the commit is not made if a check fails. The slower end-to-end tests of the hooks run only when `.githooks/` or

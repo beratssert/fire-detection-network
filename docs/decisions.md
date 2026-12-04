@@ -10,7 +10,7 @@ made, code must not assume an answer.
 | D1 | Python version for new code | logger, analysis, scripts | decided | Python 3.12; `poster/` stays on 3.9 with its pinned packages. 3.9 is no longer supported. | initial set-up |
 | D2 | Merge method of pull requests | everyone | decided | *Rebase and merge*: atomic, tested commits stay one by one in a linear history. | initial set-up |
 | D3 | Test run ID format | logger, analysis, `data/` | decided | `<UTC start>_<site>_<number>` ([data-model.md](data-model.md)); allowed as a folder name on every system. | initial set-up |
-| D4 | Byte layout and byte order of the 12-byte data field | firmware, logger | open | | |
+| D4 | Byte layout and byte order of the 12-byte data field | firmware, logger | decided | Little endian; message type, alarm flags, temperature, humidity, gas resistance, battery voltage; a 1-byte hop count in the header (28 B frame, 20 B before M3) ([frame-format.md](frame-format.md)). Reason: no byte swapping on the STM32; the fields follow `frames.csv`; a relay changes the hop count, so it cannot be in the authenticated data, and the extra byte does not change the airtime at SF7–SF10 and SF12. | #23 |
 | D5 | Bytes authenticated as associated data (AAD) in AES-256-CCM | firmware, logger | open | | |
 | D6 | Key derivation function (master key + node ID → node key) | firmware, gateway, key tools | open | | |
 | D7 | How keys are loaded onto the boards and the gateway | firmware, key tools | open | | |

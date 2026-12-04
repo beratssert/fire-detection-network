@@ -17,8 +17,8 @@ starts (see [WORKFLOW.md](WORKFLOW.md#branching-model)). The work packages (WP1�
 **Deviation from the TÜBİTAK work plan.** WP1 in [docs/work-plan.md](../docs/work-plan.md) also contains the first
 airtime and current measurements. Here they are moved to the measurement milestones: the formal airtime measurement to
 M4 and the current profiles to M5. Reasons: a current measurement is not possible with the hardware in hand, and
-measurements taken before the firmware is stable would have to be repeated (for example, the frame grows from 19 B to
-27 B when the authentication tag is added in M3). M1 keeps only a quick airtime check to catch configuration errors
+measurements taken before the firmware is stable would have to be repeated (for example, the frame grows from 20 B to
+28 B when the authentication tag is added in M3). M1 keeps only a quick airtime check to catch configuration errors
 early. This deviation is to be explained to the supervisor and in any TÜBİTAK progress report.
 
 Status values: planned, in progress, blocked, done. Update this table when a milestone starts or is merged into `main`.

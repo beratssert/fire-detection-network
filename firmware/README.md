@@ -6,7 +6,7 @@ by configuration.
 | Module | Purpose | Work package |
 |---|---|---|
 | radio | LoRa transmit/receive with the STM32WL sub-GHz radio | WP1 |
-| frame | 7 B header + 12 B data + 8 B tag ([frame format](../docs/frame-format.md)) | WP1 |
+| frame | 8 B header + 12 B data + 8 B tag ([frame format](../docs/frame-format.md)) | WP1 |
 | sensors | temperature/humidity and gas/VOC sensors | WP1 |
 | gateway | add RSSI/SNR, one line per frame over USB serial | WP1 |
 | routing | synchronous listen slots, relaying over at least two hops, duty-cycle accounting | WP2 |

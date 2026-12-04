@@ -96,9 +96,9 @@ def architecture():
         color=ORANGE,
     )
     y0, h = 0.35, 0.75
-    x, unit = 0.3, 15.4 / 27
+    x, unit = 0.3, 15.4 / 28
     for name, size, col in [
-        ("header 7 B", 7, "#DBEAFE"),
+        ("header 8 B", 8, "#DBEAFE"),
         ("data 12 B", 12, "#DCFCE7"),
         ("tag 8 B (AES-256-CCM)", 8, "#FFEDD5"),
     ]:
@@ -108,7 +108,7 @@ def architecture():
     ax.text(
         0.3,
         y0 + h + 0.15,
-        "Frame (27 B); header = node ID 2 B + epoch low byte 1 B + counter 4 B",
+        "Frame (28 B); header = node ID 2 B + hop count 1 B + epoch low byte 1 B + counter 4 B",
         fontsize=7.2,
         color=NAVY,
         weight="bold",

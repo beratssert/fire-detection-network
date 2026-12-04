@@ -18,6 +18,6 @@ made, code must not assume an answer.
 | D9 | Gateway → laptop serial protocol | gateway firmware, logger | open | | |
 | D10 | Format and location of shared test vectors | firmware tests, logger tests | open | | |
 | D11 | Types and units of the `frames.csv` columns and `run.json` fields | logger, analysis | open | | |
-| D12 | Firmware build system and tool versions | firmware, CI | open | | |
+| D12 | Firmware build system and tool versions | firmware, CI | decided | STM32CubeMX-generated CMake project, built with CMake, Ninja and `arm-none-eabi-gcc`; any editor; flashing with STM32CubeProgrammer over ST-LINK/V2. Exact versions are pinned in [firmware/README.md](../firmware/README.md) by the toolchain set-up (#16) and used by everyone and CI. Reason: the same command-line build on Windows, macOS, Linux and CI, and the host tests use the same CMake. | #23 |
 
 Status values: open, decided, replaced (by a newer row; the old row stays).

@@ -17,7 +17,7 @@ made, code must not assume an answer.
 | D8 | Format and authentication of the synchronisation beacon | firmware | open | | |
 | D9 | Gateway → laptop serial protocol | gateway firmware, logger | decided | 115200 baud 8N1, one line per event: `F,<rssi>,<snr>,<auth>,<frame hex>` for frames, `#` for diagnostics; the logger keeps every line in a raw serial log ([serial-protocol.md](serial-protocol.md)). Reason: frames are decoded in one place (the logger), and the raw bytes stay available if a decoding error is found later. | #23 |
 | D10 | Format and location of shared test vectors | firmware tests, logger tests | open | | |
-| D11 | Types and units of the `frames.csv` columns and `run.json` fields | logger, analysis | open | | |
+| D11 | Types and units of the `frames.csv` columns and `run.json` fields | logger, analysis | decided | Units °C, %RH, Ω, V, dBm, dB; codes as in the frame; UTC ISO 8601 time stamps; empty field (CSV) or `null` (JSON) for a missing value; added `raw_frame` column, `serial.log` and the radio settings and versions in `run.json` ([data-model.md](data-model.md)). Reason: raw files are never edited, so every row must be traceable and decodable again. | #23 |
 | D12 | Firmware build system and tool versions | firmware, CI | decided | STM32CubeMX-generated CMake project, built with CMake, Ninja and `arm-none-eabi-gcc`; any editor; flashing with STM32CubeProgrammer over ST-LINK/V2. Exact versions are pinned in [firmware/README.md](../firmware/README.md) by the toolchain set-up (#16) and used by everyone and CI. Reason: the same command-line build on Windows, macOS, Linux and CI, and the host tests use the same CMake. | #23 |
 
 Status values: open, decided, replaced (by a newer row; the old row stays).

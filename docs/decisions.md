@@ -15,7 +15,7 @@ made, code must not assume an answer.
 | D6 | Key derivation function (master key + node ID → node key) | firmware, gateway, key tools | open | | |
 | D7 | How keys are loaded onto the boards and the gateway | firmware, key tools | open | | |
 | D8 | Format and authentication of the synchronisation beacon | firmware | open | | |
-| D9 | Gateway → laptop serial protocol | gateway firmware, logger | open | | |
+| D9 | Gateway → laptop serial protocol | gateway firmware, logger | decided | 115200 baud 8N1, one line per event: `F,<rssi>,<snr>,<auth>,<frame hex>` for frames, `#` for diagnostics; the logger keeps every line in a raw serial log ([serial-protocol.md](serial-protocol.md)). Reason: frames are decoded in one place (the logger), and the raw bytes stay available if a decoding error is found later. | #23 |
 | D10 | Format and location of shared test vectors | firmware tests, logger tests | open | | |
 | D11 | Types and units of the `frames.csv` columns and `run.json` fields | logger, analysis | open | | |
 | D12 | Firmware build system and tool versions | firmware, CI | decided | STM32CubeMX-generated CMake project, built with CMake, Ninja and `arm-none-eabi-gcc`; any editor; flashing with STM32CubeProgrammer over ST-LINK/V2. Exact versions are pinned in [firmware/README.md](../firmware/README.md) by the toolchain set-up (#16) and used by everyone and CI. Reason: the same command-line build on Windows, macOS, Linux and CI, and the host tests use the same CMake. | #23 |

@@ -37,3 +37,22 @@ Decided in [D12](../docs/decisions.md):
 | STM32CubeProgrammer | fixed by the toolchain set-up (#16) |
 
 Build and test instructions are added together with the first code.
+
+## Radio settings
+
+Decided in [D13](../docs/decisions.md). All boards use the same settings, so that the node and the gateway hear each
+other. They are the values of the preliminary model ([`poster/params.py`](../poster/params.py)), so that the
+measurements can be compared with it.
+
+| Setting | Value |
+|---|---|
+| frequency | 868.1 MHz, one fixed channel |
+| spreading factor | 7 (other values only in runs that test them, for example in M4; recorded in `run.json`) |
+| bandwidth | 125 kHz |
+| coding rate | 4/5 |
+| preamble | 8 symbols |
+| header | explicit |
+| CRC | on |
+| low data rate optimisation | off at SF7–SF10, on at SF11–SF12 |
+| sync word | private, 0x12 (SX126x register value 0x1424) |
+| transmit power | 14 dBm |

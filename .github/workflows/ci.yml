@@ -52,6 +52,9 @@ jobs:
       - name: Checks and tests
         shell: bash
         run: bash scripts/test.sh
+      - name: Firmware build with the tools of the set-up script
+        shell: bash
+        run: bash scripts/build-firmware.sh
       - name: Hooks
         shell: bash
         run: |

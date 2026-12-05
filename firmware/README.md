@@ -105,3 +105,21 @@ measurements can be compared with it.
 | low data rate optimisation | off at SF7–SF10, on at SF11–SF12 |
 | sync word | private, 0x12 (SX126x register value 0x1424) |
 | transmit power | 14 dBm |
+
+## Sensors and alarm thresholds (M1)
+
+`lib/sensors/` provides the hardware-independent sensor interface (`sensor_source_t`), a deterministic simulated source
+(`sensor_sim_t`) and alarm threshold evaluation (`alarm_evaluate()`), following the units, sentinel values and alarm
+flag bits of [docs/frame-format.md](../docs/frame-format.md) (D4). `alarm_evaluate()` checks whether a reading
+represents an alarm condition; scheduling transmissions (hourly heartbeats vs. immediate alarms) and choosing the frame
+message type belong to the node loop. Real I²C drivers plug into the same `sensor_source_t` interface in M5.
+
+The default M1 thresholds are firmware configuration for testing the alarm logic, not a contract (change them via
+`ALARM_DEFAULT_*` in [`lib/sensors/sensors.h`](lib/sensors/sensors.h); final thresholds are decided by the team in M5
+with the real sensors):
+
+| Channel | Flag bit | Default M1 threshold | Note |
+|---|---|---|---|
+| temperature | bit 0 (`0x01`) | `> 55.00 °C` | EN 54-5 Class A1/A2 static range (54–65 °C) for up to 50 °C ambient |
+| humidity | bit 1 (`0x02`) | `< 20.00 %RH` | below the 30-30-30 high-risk bound to reduce dry-afternoon false alarms |
+| gas resistance | bit 2 (`0x04`) | `< 20000 Ω` | MOx resistance drops sharply in smoke/VOCs; M5 will evaluate a rolling baseline |

@@ -39,6 +39,25 @@ jobs:
           cmake --build build/coverage > /dev/null
           ctest --test-dir build/coverage --output-on-failure
           gcovr --root . --filter firmware/lib/ --sonarqube coverage-c.xml build/coverage
+      # Board build with the tool versions of firmware/README.md. It checks that the firmware builds, and its compile
+      # commands let SonarQube Cloud analyse the C code for the 32-bit target.
+      - name: Firmware build tools
+        env:
+          ARM_TOOLCHAIN: arm-gnu-toolchain-15.3.rel2-x86_64-arm-none-eabi
+          ARM_TOOLCHAIN_SHA256: 463df9665c246fa13bab2102115bbf83440661b6eb70b44f3dfd4712ca30037a
+        run: |
+          python -m pip install --only-binary :all: cmake==4.5.1 ninja==1.13.2
+          url="https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/15.3.rel2/$ARM_TOOLCHAIN.tar.xz"
+          curl --proto "=https" --tlsv1.2 -fsSL -o "$RUNNER_TEMP/arm.tar.xz" "$url"
+          echo "$ARM_TOOLCHAIN_SHA256  $RUNNER_TEMP/arm.tar.xz" | sha256sum -c -
+          tar -xf "$RUNNER_TEMP/arm.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$ARM_TOOLCHAIN/bin" >> "$GITHUB_PATH"
+      - name: Firmware build
+        working-directory: firmware
+        run: |
+          arm-none-eabi-gcc --version | head -1
+          cmake --preset Debug
+          cmake --build --preset Debug
       # Enabled by the repository variable SONAR_ENABLED=true once SonarQube Cloud is set up (management/WORKFLOW.md).
       - name: SonarQube Cloud analysis
         if: vars.SONAR_ENABLED == 'true'

@@ -22,6 +22,9 @@ poster/*.fls
 poster/*.fdb_latexmk
 poster/poster.pdf
 
+# Tools installed by scripts/setup.sh (Arm GNU Toolchain, about 1 GB)
+.tools/
+
 # Firmware build outputs
 build/
 firmware/**/Debug/

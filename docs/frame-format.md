@@ -5,7 +5,7 @@ Interface contract between the firmware and the logger. All multi-byte fields ar
 | Offset | Field | Size | Type | Notes |
 |---|---|---|---|---|
 | 0 | node ID | 2 B | u16 | identifies the source node |
-| 2 | hop count | 1 B | u8 | the source writes 1; every relay adds 1 before it forwards the frame, so the gateway sees the number of radio hops |
+| 2 | hop count | 1 B | u8 | the source writes 1; every relay adds 1 before it forwards the frame, so the gateway sees the number of radio hops. A relay does not forward a frame whose hop count is already 255 |
 | 3 | epoch (low byte) | 1 B | u8 | the receiver rebuilds the full epoch |
 | 4 | counter | 4 B | u32 | increases with every frame of a node |
 | 8 | data | 12 B | | message type and readings, see [Data field](#data-field) |
@@ -61,6 +61,11 @@ tag at SF7–SF10 and SF12; at SF11 it grows from 823.3 ms to 905.2 ms. Without 
 - **Nonce (9 B):** counter (4 B) ‖ epoch (3 B) ‖ node ID (2 B). The counter is kept in RAM; at every start-up the node
   writes epoch + 1 to non-volatile memory before its first frame, so a nonce should not repeat after a power loss.
 - **Replay protection:** the gateway keeps the highest counter per node and epoch and rejects old or repeated counters.
+- **Hop count (known limitation):** relays change the hop count, so it is not covered by the tag, and an attacker on
+  the path can change it. Hop-by-hop authentication would cost at least 8 B per hop, extra keys and energy, so this is
+  accepted as a trade-off. All other fields stay protected, so readings and alarms cannot be forged. Because the routes
+  are fixed, the analysis compares the hop count with the value expected from `nodes.csv` and flags rows that differ.
+  The M3 attack tests include changed hop counts.
 
 ## Open
 

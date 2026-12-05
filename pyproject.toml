@@ -10,7 +10,7 @@ select = ["E", "F", "W", "B", "I", "UP"]
 [tool.pytest.ini_options]
 # Tests are found anywhere in the repository, except in the frozen archive and in build or environment folders
 norecursedirs = ["poster", ".*", "build", "venv", "env"]
-pythonpath = ["scripts"]
+pythonpath = ["scripts", "gateway-logger"]
 
 [tool.coverage.run]
 # Coverage of the code (not of the tests) for the SonarQube Cloud analysis; paths relative to the repository root

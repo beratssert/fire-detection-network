@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from gateway_logger.config import RunMetadata, load_config, resolve_metadata
@@ -69,6 +70,41 @@ def test_rejects_an_invalid_config_value(tmp_path, data):
     path = write_config(tmp_path, data)
 
     with pytest.raises(ValueError):
+        load_config(path)
+
+
+def test_loads_a_config_outside_the_current_directory(tmp_path):
+    outside = tmp_path.parent / f"{tmp_path.name}-outside.json"
+    outside.write_text(json.dumps({"site": "lab"}), encoding="utf-8")
+
+    assert load_config(outside) == {"site": "lab"}
+
+
+def test_reports_a_missing_config_file(tmp_path):
+    with pytest.raises(ValueError, match="cannot read config file"):
+        load_config(tmp_path / "missing.json")
+
+
+def test_reports_an_unreadable_config_file(tmp_path, monkeypatch):
+    path = write_config(tmp_path, {"site": "lab"})
+    original_read_text = Path.read_text
+
+    def fail_read_text(self, *args, **kwargs):
+        if self == path:
+            raise PermissionError("permission denied")
+        return original_read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", fail_read_text)
+
+    with pytest.raises(ValueError, match="cannot read config file"):
+        load_config(path)
+
+
+def test_reports_a_config_file_that_is_not_utf8(tmp_path):
+    path = tmp_path / "run.meta.json"
+    path.write_bytes(b"\xff")
+
+    with pytest.raises(ValueError, match="cannot read config file"):
         load_config(path)
 
 

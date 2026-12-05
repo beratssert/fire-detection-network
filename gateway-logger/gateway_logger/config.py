@@ -42,7 +42,14 @@ class RunMetadata:
 
 
 def load_config(path: Path) -> dict:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        config_path = path.resolve(strict=True)
+        text = config_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        detail = getattr(error, "strerror", None) or str(error)
+        raise ValueError(f"cannot read config file {path}: {detail}") from error
+
+    data = json.loads(text)
     if not isinstance(data, dict):
         raise ValueError("the run metadata must be a JSON object")
 

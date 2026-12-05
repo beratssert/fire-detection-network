@@ -39,3 +39,4 @@ function(add_host_test name)
 endfunction()
 
 add_host_test(test_example test_example.c)
+add_host_test(test_gateway test_gateway.c ${FIRMWARE_LIB_DIR}/gateway/gateway.c)

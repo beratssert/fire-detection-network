@@ -39,3 +39,4 @@ function(add_host_test name)
 endfunction()
 
 add_host_test(test_example test_example.c)
+add_host_test(test_sensors test_sensors.c ${FIRMWARE_LIB_DIR}/sensors/sensors.c)

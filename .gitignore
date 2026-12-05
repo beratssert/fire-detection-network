@@ -6,6 +6,7 @@ __pycache__/
 .ruff_cache/
 .coverage
 coverage.xml
+coverage-*.xml
 htmlcov/
 .ipynb_checkpoints/
 venv/

@@ -84,6 +84,9 @@ cmake --build --preset Debug  # output: build/Debug/firmware.elf
   ctest --test-dir build/host-tests --output-on-failure
   ```
 
+- CI builds the tests once more with `-DHOST_TEST_COVERAGE=ON` and reports the coverage of `lib/` to SonarQube Cloud
+  ([WORKFLOW.md](../management/WORKFLOW.md#cicd-and-the-quality-gate)); new code in `lib/` needs tests.
+
 ## Radio settings
 
 Decided in [D13](../docs/decisions.md). All boards use the same settings, so that the node and the gateway hear each

@@ -150,7 +150,7 @@ request.
 
 | Workflow | Runs on | Checks |
 |---|---|---|
-| `ci.yml` | every pull request; pushes to `main` and `milestone/*` | `scripts/test.sh` (secret check, file size check, ruff lint and format, pytest, host tests), gitleaks secret scan, SonarQube Cloud analysis; set-up, checks and hooks on Linux, Windows and macOS |
+| `ci.yml` | every pull request; pushes to `main` and `milestone/*` | `scripts/test.sh` (secret check, file size check, ruff lint and format, pytest, host tests), gitleaks secret scan, coverage reports, SonarQube Cloud analysis; set-up, checks and hooks on Linux, Windows and macOS |
 | `commits.yml` | every pull request | frozen files unchanged; message format **and** `scripts/test.sh` for **each commit** in the pull request |
 | `poster.yml` | manual only | re-runs the archived model and builds the poster PDF (artifact); reproducibility diff of `poster/results/` (report only) |
 | `firmware.yml` | added with the first firmware code | host unit tests, cross-compiled build, static analysis, firmware binaries built with the all-zero key template (artifact) |
@@ -159,7 +159,12 @@ request.
 **Quality gate.** SonarQube Cloud analyses every pull request and reports a "Quality Gate" status (check
 `SonarCloud Code Analysis`). A GitHub ruleset on `main` and `milestone/*` requires a pull request with one approval,
 the checks `ci`, `commits`, the three `setup` checks (later also `firmware`) and the quality gate, and forbids force
-pushes and branch deletion. Code that does not pass cannot be merged. Pushes to task branches are not blocked by
+pushes and branch deletion. Code that does not pass cannot be merged.
+
+**Coverage.** The quality gate requires test coverage of the new code. SonarQube Cloud does not run the tests: the
+`ci` job runs them again with coverage (`pytest-cov` for Python, `gcov`/`gcovr` for the firmware host tests) and
+passes the reports to the analysis (`sonar-project.properties`). Code that runs only on the board (`firmware/Core/`)
+is not counted; it is tested on the board. Files in `tests/` folders are tests, not code to be covered. Pushes to task branches are not blocked by
 quality on GitHub.com; the gate applies when the branch is merged.
 
 **Action versions.** GitHub's own actions (`actions/*`) are used by major version; third-party actions are pinned to a

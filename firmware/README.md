@@ -147,3 +147,13 @@ with the real sensors):
 | temperature | bit 0 (`0x01`) | `> 55.00 °C` | EN 54-5 Class A1/A2 static range (54–65 °C) for up to 50 °C ambient |
 | humidity | bit 1 (`0x02`) | `< 20.00 %RH` | below the 30-30-30 high-risk bound to reduce dry-afternoon false alarms |
 | gas resistance | bit 2 (`0x04`) | `< 20000 Ω` | MOx resistance drops sharply in smoke/VOCs; M5 will evaluate a rolling baseline |
+
+## Gateway serial lines
+
+`lib/gateway/` formats the lines that the gateway sends to the laptop over USB serial
+([docs/serial-protocol.md](../docs/serial-protocol.md), D9): the frame line `F,<rssi>,<snr>,<auth>,<frame hex>` and the
+`# start`, `# crc_error` and `# overflow` diagnostic lines. It only formats; the radio and UART code of the gateway
+call it and send the result unchanged. RSSI and SNR are passed as integers in the steps of the radio (0.5 dB and
+0.25 dB) and written with integer arithmetic, so no floating-point `printf` is needed; see
+[`lib/gateway/gateway.h`](lib/gateway/gateway.h) for the sign of the RSSI. A buffer of `GATEWAY_LINE_MAX` bytes
+holds every line, up to a 255-byte frame.

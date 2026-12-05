@@ -1,0 +1,34 @@
+# Host unit tests of the firmware logic that does not touch the hardware (firmware/lib/).
+# Built and run by scripts/test.sh with the host C compiler; see firmware/README.md.
+cmake_minimum_required(VERSION 3.20)
+project(firmware_host_tests C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+enable_testing()
+
+add_library(unity STATIC unity/unity.c)
+target_include_directories(unity PUBLIC unity)
+
+set(FIRMWARE_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../lib")
+
+if(MSVC)
+    set(HOST_TEST_WARNINGS /W4 /WX)
+else()
+    set(HOST_TEST_WARNINGS -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+# add_host_test(<name> <source files>...): one test program, linked with Unity, registered with CTest.
+# Example for a module firmware/lib/frame/:
+#   add_host_test(test_frame test_frame.c ${FIRMWARE_LIB_DIR}/frame/frame.c)
+function(add_host_test name)
+    add_executable(${name} ${ARGN})
+    target_include_directories(${name} PRIVATE "${FIRMWARE_LIB_DIR}")
+    target_link_libraries(${name} PRIVATE unity)
+    target_compile_options(${name} PRIVATE ${HOST_TEST_WARNINGS})
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+add_host_test(test_example test_example.c)

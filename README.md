@@ -170,5 +170,9 @@ Supervisor: Asst. Prof. Dr. Murat Ak.
 
 Anyone may use, change and share both the code and the results, provided they credit this project.
 
-Exception: [`poster/posternat.bst`](poster/posternat.bst) is a modified copy of `unsrtnat.bst` by Patrick W. Daly and
-is distributed under the [LaTeX Project Public License](https://www.latex-project.org/lppl/), as stated in the file.
+Exceptions:
+
+- [`poster/posternat.bst`](poster/posternat.bst) is a modified copy of `unsrtnat.bst` by Patrick W. Daly and is
+  distributed under the [LaTeX Project Public License](https://www.latex-project.org/lppl/), as stated in the file.
+- [`firmware/tests/unity/`](firmware/tests/unity/) is a copy of the Unity test framework by Mike Karlesky, Mark
+  VanderVoord and Greg Williams, under its own [MIT License](firmware/tests/unity/LICENSE.txt).

@@ -36,7 +36,29 @@ Decided in [D12](../docs/decisions.md):
 | Ninja | fixed by the toolchain set-up (#16) |
 | STM32CubeProgrammer | fixed by the toolchain set-up (#16) |
 
-Build and test instructions are added together with the first code.
+## Layout and host unit tests
+
+```
+firmware/
+  lib/<module>/     logic that does not touch the hardware, e.g. lib/frame/frame.h and frame.c
+  tests/            host unit tests of lib/ (CMakeLists.txt, test_<module>.c)
+    unity/          copy of the Unity test framework
+```
+
+- Code in `lib/` uses only standard C (C11) and no HAL or register access, so that it builds both for the board and
+  for the host. The hardware code calls it.
+- A test file `tests/test_<module>.c` uses [Unity](tests/unity/README.md) and is added to `tests/CMakeLists.txt` with
+  `add_host_test(test_<module> test_<module>.c ${FIRMWARE_LIB_DIR}/<module>/<module>.c)`.
+- `scripts/test.sh` builds and runs all host tests with the host C compiler (and so do the git hooks and CI). Warnings
+  are errors in the tests and in the code they test. To run them alone:
+
+  ```bash
+  cmake -S firmware/tests -B build/host-tests
+  cmake --build build/host-tests
+  ctest --test-dir build/host-tests --output-on-failure
+  ```
+
+Build instructions for the board are added together with the STM32CubeMX project.
 
 ## Radio settings
 

@@ -20,6 +20,12 @@ else()
     set(HOST_TEST_WARNINGS -Wall -Wextra -Wpedantic -Werror)
 endif()
 
+# Coverage of the tested code (GCC or Clang), used by CI for the SonarQube Cloud analysis (management/WORKFLOW.md).
+option(HOST_TEST_COVERAGE "Build the host tests with coverage instrumentation" OFF)
+if(HOST_TEST_COVERAGE AND NOT MSVC)
+    set(HOST_TEST_COVERAGE_FLAGS --coverage -O0)
+endif()
+
 # add_host_test(<name> <source files>...): one test program, linked with Unity, registered with CTest.
 # Example for a module firmware/lib/frame/:
 #   add_host_test(test_frame test_frame.c ${FIRMWARE_LIB_DIR}/frame/frame.c)
@@ -27,7 +33,8 @@ function(add_host_test name)
     add_executable(${name} ${ARGN})
     target_include_directories(${name} PRIVATE "${FIRMWARE_LIB_DIR}")
     target_link_libraries(${name} PRIVATE unity)
-    target_compile_options(${name} PRIVATE ${HOST_TEST_WARNINGS})
+    target_compile_options(${name} PRIVATE ${HOST_TEST_WARNINGS} ${HOST_TEST_COVERAGE_FLAGS})
+    target_link_options(${name} PRIVATE ${HOST_TEST_COVERAGE_FLAGS})
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 

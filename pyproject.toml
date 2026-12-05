@@ -11,3 +11,9 @@ select = ["E", "F", "W", "B", "I", "UP"]
 # Tests are found anywhere in the repository, except in the frozen archive and in build or environment folders
 norecursedirs = ["poster", ".*", "build", "venv", "env"]
 pythonpath = ["scripts"]
+
+[tool.coverage.run]
+# Coverage of the code (not of the tests) for the SonarQube Cloud analysis; paths relative to the repository root
+relative_files = true
+source = ["."]
+omit = ["poster/*", "*/tests/*", "**/test_*.py", "**/*_test.py", ".venv/*", "venv/*", "env/*"]

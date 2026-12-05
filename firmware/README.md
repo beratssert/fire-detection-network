@@ -27,15 +27,37 @@ Decided in [D12](../docs/decisions.md):
 - **Versions:** every member and CI use the same tool versions, listed below. A version is changed only by a pull
   request that updates this table and CI together.
 
-| Tool | Version |
-|---|---|
-| STM32CubeMX | 6.19.0 |
-| STM32CubeWL package (STM32Cube FW_WL) | 1.7.0 |
-| Arm GNU Toolchain (`arm-none-eabi-gcc`) | 15.3.Rel2 |
-| CMake | 4.5.1 (at least 3.22, as required by the generated project) |
-| Ninja | 1.13.2 |
-| STM32CubeProgrammer | 2.24.0 |
-| host C compiler (host tests only) | any C11 compiler (Clang, GCC or MSVC) |
+| Tool | Version | Installed by |
+|---|---|---|
+| Arm GNU Toolchain (`arm-none-eabi-gcc`) | 15.3.Rel2 | `scripts/setup.sh` (`scripts/install_arm_toolchain.py`) |
+| CMake | 4.5.1 (at least 3.22, as required by the generated project) | `scripts/setup.sh` (`requirements-dev.txt`) |
+| Ninja | 1.13.2 | `scripts/setup.sh` (`requirements-dev.txt`) |
+| STM32CubeProgrammer | 2.24.0 | by hand (see below) |
+| STM32CubeMX | 6.19.0 | by hand, only to change `firmware.ioc` |
+| STM32CubeWL package (STM32Cube FW_WL) | 1.7.0 | by STM32CubeMX |
+| host C compiler (host tests only) | any C11 compiler (Clang, GCC or MSVC) | by hand (see below) |
+
+## Installation
+
+1. Git and Python 3.12 or newer, as in [WORKFLOW.md](../management/WORKFLOW.md#local-set-up).
+2. A host C compiler for the host tests:
+
+   | System | Install |
+   |---|---|
+   | Windows | [Build Tools for Visual Studio](https://visualstudio.microsoft.com/downloads/), workload *Desktop development with C++* |
+   | macOS | Command Line Tools: `xcode-select --install` |
+   | Linux | GCC, e.g. on Debian/Ubuntu `sudo apt install build-essential` |
+
+3. `bash scripts/setup.sh` (Git Bash on Windows). It installs CMake and Ninja into `.venv` and downloads the Arm GNU
+   Toolchain into `.tools/` (about 150 MB download, 1 GB on disk, not committed), with its SHA-256 checked. Arm has
+   packages for Windows (x86-64), macOS (Apple silicon) and Linux (x86-64, AArch64); on any other system the script
+   says so and finishes the rest of the set-up, and the toolchain is installed by hand from
+   [Arm](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) with its `bin` folder on the `PATH`.
+4. STM32CubeProgrammer (to flash the boards) and, only if the pin configuration is changed, STM32CubeMX: from
+   [st.com](https://www.st.com/en/development-tools/stm32cubeprog.html) with a free ST account, in the versions above.
+   STM32CubeMX downloads the STM32CubeWL package itself.
+
+Check: `bash scripts/build-firmware.sh` builds the firmware.
 
 ## Layout
 
@@ -62,12 +84,14 @@ need them, with the Seeed schematic as the source.
 
 ## Build for the board
 
-From `firmware/`:
-
 ```bash
-cmake --preset Debug          # or Release
-cmake --build --preset Debug  # output: build/Debug/firmware.elf
+bash scripts/build-firmware.sh          # or: bash scripts/build-firmware.sh Release
 ```
+
+The output is `firmware/build/Debug/firmware.elf`. The script puts the toolchain of `.tools/` and the CMake and Ninja
+of `.venv` first on the `PATH`, so that the versions above are used even if other versions are installed. Editors
+(STM32CubeIDE, VS Code) build with the same CMake presets (`firmware/CMakePresets.json`); they have to be set to the
+same tools.
 
 ## Host unit tests
 

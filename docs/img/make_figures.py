@@ -176,7 +176,7 @@ def data_model():
             "run_id (FK), node_id (FK)",
             "rx_time (laptop clock)",
             "epoch, counter",
-            "msg_type (heartbeat / alarm)",
+            "msg_type (heartbeat / alarm), alarm_flags",
             "hop_count",
             "temperature, humidity, gas_resistance",
             "battery_voltage",

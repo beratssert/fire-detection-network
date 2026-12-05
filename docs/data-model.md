@@ -29,6 +29,7 @@ value ([frame-format.md](frame-format.md#data-field)) is an empty field. One row
 | `epoch` | int | low byte as received, 0–255 |
 | `counter` | int | |
 | `msg_type` | int | code from the frame: 1 heartbeat, 2 alarm |
+| `alarm_flags` | int | alarm flags byte from the frame, 0–7: bit 0 temperature, bit 1 humidity, bit 2 gas ([frame-format.md](frame-format.md#data-field)) |
 | `hop_count` | int | |
 | `temperature` | float | °C, 2 decimals |
 | `humidity` | float | %RH, 2 decimals |

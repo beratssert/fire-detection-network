@@ -1,0 +1,12 @@
+{
+  "site": "lab",
+  "placement": "ground",
+  "spreading_factor": 7,
+  "bandwidth_khz": 125,
+  "coding_rate": "4/5",
+  "tx_power_dbm": 14,
+  "distance_m": null,
+  "topology": null,
+  "firmware_version": null,
+  "notes": null
+}

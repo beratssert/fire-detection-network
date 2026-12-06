@@ -4,3 +4,6 @@ pytest==8.3.3
 pytest-cov==5.0.0
 gcovr==8.9
 pyserial==3.5
+# Firmware build (firmware/README.md)
+cmake==4.5.1
+ninja==1.13.2

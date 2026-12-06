@@ -27,8 +27,11 @@ else
 fi
 
 if [[ -x .venv/bin/python ]]; then venv_python=.venv/bin/python; else venv_python=.venv/Scripts/python.exe; fi
-echo "== installing the check tools"
-"$venv_python" -m pip install --quiet -r requirements-dev.txt
+echo "== installing the check and build tools"
+"$venv_python" -m pip install --quiet --only-binary :all: -r requirements-dev.txt
+
+echo "== installing the Arm GNU Toolchain (firmware/README.md)"
+"$venv_python" scripts/install_arm_toolchain.py
 
 echo "== enabling the git hooks"
 git config core.hooksPath .githooks
@@ -39,3 +42,4 @@ if [[ "$email" != *@users.noreply.github.com ]]; then
     echo "      To hide it, use the noreply address shown on GitHub under Settings > Emails."
 fi
 echo "Set-up finished. Run the checks with: bash scripts/test.sh"
+echo "Build the firmware with:        bash scripts/build-firmware.sh"

@@ -125,13 +125,15 @@ Install first:
 Then, once per clone, in a terminal (**Git Bash** on Windows):
 
 ```bash
-bash scripts/setup.sh     # creates .venv, installs the check tools, enables the git hooks
-bash scripts/test.sh      # runs all checks
+bash scripts/setup.sh           # creates .venv, installs the check and build tools, enables the git hooks
+bash scripts/test.sh            # runs all checks
+bash scripts/build-firmware.sh  # builds the firmware for the board
 ```
 
 The hooks and scripts find `.venv` by themselves; it does not have to be activated. Another interpreter can be named in
-the `PYTHON` environment variable. The firmware tools (CMake, Ninja, Arm GNU Toolchain, a host C compiler,
-STM32CubeProgrammer) and their versions are listed in [firmware/README.md](../firmware/README.md).
+the `PYTHON` environment variable. `setup.sh` also installs CMake, Ninja and the Arm GNU Toolchain in the versions of
+[firmware/README.md](../firmware/README.md#installation); a host C compiler and STM32CubeProgrammer are installed by
+hand as described there.
 
 - `pre-commit` hook: runs `scripts/test.sh` on a copy of the **staged** files, so unstaged changes do not hide errors;
   the commit is not made if a check fails. The slower end-to-end tests of the hooks run only when `.githooks/` or
@@ -150,7 +152,7 @@ request.
 
 | Workflow | Runs on | Checks |
 |---|---|---|
-| `ci.yml` | every pull request; pushes to `main` and `milestone/*` | `scripts/test.sh` (secret check, file size check, ruff lint and format, pytest, host tests), gitleaks secret scan, coverage reports, board build of the firmware (`arm-none-eabi-gcc`), SonarQube Cloud analysis; set-up, checks and hooks on Linux, Windows and macOS |
+| `ci.yml` | every pull request; pushes to `main` and `milestone/*` | `scripts/test.sh` (secret check, file size check, ruff lint and format, pytest, host tests), gitleaks secret scan, coverage reports, board build of the firmware (`arm-none-eabi-gcc`), SonarQube Cloud analysis; set-up (with the firmware tools), board build, checks and hooks on Linux, Windows and macOS |
 | `commits.yml` | every pull request | frozen files unchanged; message format **and** `scripts/test.sh` for **each commit** in the pull request |
 | `poster.yml` | manual only | re-runs the archived model and builds the poster PDF (artifact); reproducibility diff of `poster/results/` (report only) |
 | `firmware.yml` | added with the first firmware release | firmware binaries built with the all-zero key template (artifact); host tests, board build and static analysis already run in `ci.yml` |

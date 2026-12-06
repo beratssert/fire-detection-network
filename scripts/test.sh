@@ -26,6 +26,11 @@ fi
 
 if [[ -f firmware/tests/CMakeLists.txt ]]; then
     echo "== firmware host unit tests"
+    # CMake from the environment of the check tools (requirements-dev.txt) comes first. Its folder is asked from that
+    # Python, because PY may be a bare name such as python3, and the hooks run this script in a copy without .venv.
+    py_bin="$("$PY" -c 'import sysconfig; print(sysconfig.get_path("scripts"))')"
+    if command -v cygpath > /dev/null; then py_bin="$(cygpath -u "$py_bin")"; fi
+    PATH="$py_bin:$PATH"
     # --config and -C are needed by multi-configuration generators (Visual Studio); others ignore them
     cmake -S firmware/tests -B build/host-tests > /dev/null
     cmake --build build/host-tests --config Debug > /dev/null

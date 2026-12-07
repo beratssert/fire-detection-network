@@ -165,7 +165,7 @@ def current_logger_version() -> str | None:
     repo_root = Path(__file__).resolve().parents[2]
     try:
         result = subprocess.run(
-            ["git", "describe", "--always", "--dirty"],
+            ["git", "describe", "--always", "--dirty", "--exclude=*"],
             cwd=repo_root,
             capture_output=True,
             text=True,

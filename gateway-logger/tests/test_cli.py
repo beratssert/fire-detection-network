@@ -104,6 +104,47 @@ def test_writes_an_empty_frame_as_a_length_rejection(tmp_path):
     assert rows[1][17] == ""
 
 
+def test_keeps_an_unterminated_final_fragment_out_of_frames_csv(tmp_path):
+    fragment = b"F,-87.5,6.25,none,01000101050000000100b40a9411a0860100e40c"
+
+    result, _ = run_logger(tmp_path, [fragment], "--run-id", RUN_ID, "--site", "lab")
+
+    assert result == 0
+    run_dir = tmp_path / RUN_ID
+    assert read_frames(run_dir / "frames.csv") == [
+        [
+            "frame_id",
+            "run_id",
+            "node_id",
+            "rx_time",
+            "epoch",
+            "counter",
+            "msg_type",
+            "alarm_flags",
+            "hop_count",
+            "temperature",
+            "humidity",
+            "gas_resistance",
+            "battery_voltage",
+            "rssi",
+            "snr",
+            "tag_ok",
+            "reject_reason",
+            "raw_frame",
+        ]
+    ]
+    assert (run_dir / "serial.log").read_bytes().split(b" ", 1)[1] == fragment + b"\n"
+
+
+def test_logs_the_overflow_diagnostic_without_creating_a_frame(tmp_path):
+    result, _ = run_logger(tmp_path, [b"# overflow dropped=3\n"], "--run-id", RUN_ID, "--site", "lab")
+
+    assert result == 0
+    run_dir = tmp_path / RUN_ID
+    assert len(read_frames(run_dir / "frames.csv")) == 1
+    assert (run_dir / "serial.log").read_bytes().split(b" ", 1)[1] == b"# overflow dropped=3\n"
+
+
 def test_generates_a_run_id_when_none_is_given(tmp_path):
     result, _ = run_logger(tmp_path, [b"# start role=gateway fw=abc\n"], "--site", "campus")
 
@@ -139,15 +180,19 @@ def test_refuses_to_start_without_a_site_or_run_id(tmp_path):
         main(["--port", "fake", "--out", str(tmp_path)], port=port, stop_event=stop)
 
 
-def test_does_not_create_a_run_when_the_port_cannot_be_opened(tmp_path, monkeypatch):
+def test_reports_a_cli_error_when_the_port_cannot_be_opened(capsys, tmp_path, monkeypatch):
     def fail_to_open(port):
         raise OSError("no such port")
 
     monkeypatch.setattr("gateway_logger.cli.open_serial", fail_to_open)
 
-    with pytest.raises(OSError):
+    with pytest.raises(SystemExit) as error:
         main(["--port", "missing", "--run-id", RUN_ID, "--out", str(tmp_path)])
 
+    assert error.value.code == 2
+    stderr = capsys.readouterr().err
+    assert "no such port" in stderr
+    assert "Traceback" not in stderr
     assert not (tmp_path / RUN_ID).exists()
 
 
@@ -214,6 +259,35 @@ def test_derives_the_site_from_an_explicit_run_id(tmp_path):
 def test_rejects_a_site_that_disagrees_with_the_run_id(tmp_path):
     with pytest.raises(SystemExit):
         run_logger(tmp_path, [], "--run-id", RUN_ID, "--site", "forest")
+
+
+@pytest.mark.parametrize(
+    "extra_args",
+    [
+        ("--run-id", "not-a-run-id"),
+        ("--run-id", RUN_ID, "--site", "lab", "--spreading-factor", "6"),
+    ],
+)
+def test_reports_invalid_metadata_as_a_cli_error(extra_args, capsys, tmp_path):
+    with pytest.raises(SystemExit) as error:
+        run_logger(tmp_path, [], *extra_args)
+
+    assert error.value.code == 2
+    stderr = capsys.readouterr().err
+    assert "error:" in stderr
+    assert "Traceback" not in stderr
+
+
+def test_reports_an_existing_run_folder_as_a_cli_error(capsys, tmp_path):
+    (tmp_path / RUN_ID).mkdir()
+
+    with pytest.raises(SystemExit) as error:
+        run_logger(tmp_path, [], "--run-id", RUN_ID, "--site", "lab")
+
+    assert error.value.code == 2
+    stderr = capsys.readouterr().err
+    assert "run folder already exists" in stderr
+    assert "Traceback" not in stderr
 
 
 def test_writes_the_end_time_when_the_reader_is_interrupted(tmp_path):

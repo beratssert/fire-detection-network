@@ -50,42 +50,50 @@ def main(
 
     try:
         config = load_config(args.config) if args.config else {}
+        cli_values = {field: getattr(args, field.replace("-", "_")) for field in FIELDS}
+        metadata = resolve_metadata(config, cli_values)
+
+        start = utc_now()
+        run_id = metadata.run_id
+        if run_id is None:
+            if metadata.site is None:
+                parser.error("--site or --run-id is required")
+            run_id = generate_run_id(start, metadata.site, args.out)
+        else:
+            run_id_site = run_id.split("_")[1]
+            if metadata.site is None:
+                metadata = replace(metadata, site=run_id_site)
+            elif metadata.site != run_id_site:
+                parser.error(f"--site {metadata.site!r} disagrees with run ID site {run_id_site!r}")
     except ValueError as error:
         parser.error(str(error))
-    cli_values = {field: getattr(args, field.replace("-", "_")) for field in FIELDS}
-    metadata = resolve_metadata(config, cli_values)
 
-    start = utc_now()
-    run_id = metadata.run_id
-    if run_id is None:
-        if metadata.site is None:
-            parser.error("--site or --run-id is required")
-        run_id = generate_run_id(start, metadata.site, args.out)
-    else:
-        run_id_site = run_id.split("_")[1]
-        if metadata.site is None:
-            metadata = replace(metadata, site=run_id_site)
-        elif metadata.site != run_id_site:
-            parser.error(f"--site {metadata.site!r} disagrees with run ID site {run_id_site!r}")
-
-    serial_port = port or open_serial(args.port)
+    try:
+        serial_port = port or open_serial(args.port)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
     stop = stop_event or Event()
     if stop_event is None:
         _install_signal_handlers(stop)
 
     try:
-        store = RunStore(
-            args.out / run_id,
-            run_id=run_id,
-            metadata=metadata,
-            start_utc=start,
-            logger_version=current_logger_version(),
-        )
+        try:
+            store = RunStore(
+                args.out / run_id,
+                run_id=run_id,
+                metadata=metadata,
+                start_utc=start,
+                logger_version=current_logger_version(),
+            )
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
 
         def handle_line(raw: bytes) -> None:
             line = raw.rstrip(b"\r\n")
             rx_time = utc_now()
             store.write_serial(line, rx_time)
+            if not raw.endswith(b"\n"):
+                return
 
             kind = classify_line(line)
             if kind == "diagnostic":

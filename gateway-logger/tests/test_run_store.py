@@ -228,7 +228,7 @@ def test_reads_the_logger_version_from_git(monkeypatch):
         stdout = "abc1234-dirty\n"
 
     def fake_run(*args, **kwargs):
-        assert args[0] == ["git", "describe", "--always", "--dirty"]
+        assert args[0] == ["git", "describe", "--always", "--dirty", "--exclude=*"]
         return Result()
 
     monkeypatch.setattr("gateway_logger.run_store.subprocess.run", fake_run)

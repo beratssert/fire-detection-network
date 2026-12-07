@@ -31,6 +31,14 @@ page refreshes every two seconds while the logger writes. Rejected frames are no
 For a finished run, enable **Replay recorded run** in the sidebar. The replay follows each frame's `rx_time` and can
 run at 1x, 2x, 5x or 10x speed. Use **Restart replay** to begin at the start again. Replay changes no data.
 
+## Demo run
+
+For a board-free demonstration, start the viewer and select **Demo run** in the sidebar. The committed example is at
+`viewer/demo_run/` and contains `run.json`, `frames.csv`, and `serial.log`.
+
+Enable **Replay recorded run** to play the demonstration frames over `rx_time`. Replay is read-only and never changes
+these demo files.
+
 ## Tests
 
 ```bash

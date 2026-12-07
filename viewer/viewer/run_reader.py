@@ -4,8 +4,15 @@ from __future__ import annotations
 
 import csv
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+GATEWAY_LOGGER_PATH = Path(__file__).resolve().parents[2] / "gateway-logger"
+if str(GATEWAY_LOGGER_PATH) not in sys.path:
+    sys.path.insert(0, str(GATEWAY_LOGGER_PATH))
+
+from gateway_logger.run_store import FRAMES_COLUMNS  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -48,7 +55,20 @@ def _read_frames(path: Path) -> tuple[dict[str, str], ...]:
         return ()
     try:
         with path.open("r", encoding="utf-8", newline="") as handle:
-            return tuple(dict(row) for row in csv.DictReader(handle))
+            reader = csv.DictReader(handle)
+            if reader.fieldnames != FRAMES_COLUMNS:
+                return ()
+
+            valid_rows: list[dict[str, str]] = []
+            for row in reader:
+                if None in row:
+                    continue
+                if any(value is None for value in row.values()):
+                    continue
+                if not row["frame_id"]:
+                    continue
+                valid_rows.append(dict(row))
+            return tuple(valid_rows)
     except (OSError, UnicodeDecodeError, csv.Error):
         return ()
 

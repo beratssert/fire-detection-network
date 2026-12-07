@@ -14,7 +14,7 @@ also accepts `\r\n`.
 
 | Starts with | Kind | Logger |
 |---|---|---|
-| `F,` | frame line | decodes the frame and writes one row to `frames.csv` |
+| `F,` | frame line | decodes the frame and writes one row to `frames.csv` (if parseable; otherwise kept in the raw serial log only) |
 | `#` | diagnostic line | keeps it in the raw serial log only |
 | anything else | malformed line | keeps it in the raw serial log only |
 

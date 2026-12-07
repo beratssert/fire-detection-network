@@ -19,7 +19,8 @@ import streamlit as st  # noqa: E402
 from viewer.viewer.run_reader import list_run_directories, read_run  # noqa: E402
 from viewer.viewer.summarize import (  # noqa: E402
     accepted_frames,
-    alarm_flags,
+    active_alarm_names,
+    alarm_states,
     estimate_lost_frames,
     latest_state,
     reject_counts,
@@ -28,6 +29,7 @@ from viewer.viewer.summarize import (  # noqa: E402
 
 
 RUNS_DIR = REPOSITORY_ROOT / "data" / "runs"
+DEMO_RUN_DIR = REPOSITORY_ROOT / "viewer" / "demo_run"
 REFRESH_SECONDS = 2
 
 
@@ -86,24 +88,34 @@ def dashboard_fragment(run_dir: Path, replay: bool, replay_speed: float) -> None
     columns[2].metric("Active nodes", len(latest))
     columns[3].metric("Estimated lost", estimate_lost_frames(run))
 
-    alarm_frames = [frame for frame in frames if alarm_flags(frame.get("alarm_flags", ""))]
-    if alarm_frames:
-        names = alarm_flags(alarm_frames[-1].get("alarm_flags", ""))
-        st.error("ALARM — " + (", ".join(names).upper() if names else "unknown flags"))
+    active_names = active_alarm_names(run)
+    if active_names:
+        st.error("ALARM — " + ", ".join(name.upper() for name in active_names))
     else:
         st.success("NO ACTIVE ALARM")
 
     topology = topology_nodes(run.metadata.get("topology", ""))
     if topology:
         st.subheader("Network path")
-        st.markdown("  **NODE " + "  →  ".join(topology) + "**")
+        layout = st.columns(len(topology) * 2 - 1)
+        for index, node_id in enumerate(topology):
+            with layout[index * 2]:
+                st.info(f"NODE {node_id}")
+            if index < len(topology) - 1:
+                with layout[index * 2 + 1]:
+                    st.markdown("<div style='text-align:center;font-size:2rem;'>→</div>", unsafe_allow_html=True)
 
     if latest:
         st.subheader("Node status")
         node_columns = st.columns(min(len(latest), 5))
-        for column, (node_id, frame) in zip(node_columns, sorted(latest.items()), strict=False):
-            alarm_names = alarm_flags(frame.get("alarm_flags", ""))
-            badge = "ALARM: " + ", ".join(alarm_names) if alarm_names else "HEARTBEAT / OK"
+
+        states = alarm_states(run)
+        for column, node_id in zip(node_columns, sorted(states), strict=False):
+            state = states[node_id]
+            if state["status"] == "alarm":
+                badge = "ALARM: " + ", ".join(state["flags"])
+            else:
+                badge = "HEARTBEAT / OK"
             column.metric(f"Node {node_id}", badge)
 
     if frames:
@@ -163,10 +175,15 @@ def main() -> None:
 
     st.sidebar.header("Run selection")
     runs = list_run_directories(RUNS_DIR)
-    choices = [path.name for path in runs]
+    demo_run_exists = all((DEMO_RUN_DIR / name).is_file() for name in ("run.json", "frames.csv", "serial.log"))
+    demo_option = "Demo run"
+    choices = ([demo_option] if demo_run_exists else []) + [path.name for path in runs]
     if choices:
         selected_name = st.sidebar.selectbox("Recorded run", choices)
-        run_dir = RUNS_DIR / selected_name
+        if selected_name == demo_option:
+            run_dir = DEMO_RUN_DIR
+        else:
+            run_dir = RUNS_DIR / selected_name
     else:
         run_dir = None
 

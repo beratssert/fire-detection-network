@@ -64,3 +64,21 @@ def estimate_lost_frames(run: RunData) -> int:
                 lost += gap
         previous[key] = counter
     return lost
+
+
+def alarm_states(run: RunData) -> dict[str, dict[str, object]]:
+    states: dict[str, dict[str, object]] = {}
+    for node_id, frame in latest_state(run).items():
+        names = tuple(alarm_flags(frame.get("alarm_flags", "")))
+        states[node_id] = {
+            "status": "alarm" if names else "ok",
+            "flags": names,
+        }
+    return states
+
+
+def active_alarm_names(run: RunData) -> tuple[str, ...]:
+    names: set[str] = set()
+    for state in alarm_states(run).values():
+        names.update(state["flags"])
+    return tuple(name for name in ("temperature", "humidity", "gas") if name in names)

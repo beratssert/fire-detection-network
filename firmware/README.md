@@ -158,6 +158,13 @@ definition. `airtime_ldro_needed()` gives the low data rate optimisation of the 
 16.384 ms: SF11 and SF12 at 125 kHz). Examples with D13: the 20-byte frame of M1 takes 56.576 ms, the 28-byte frame of
 M3 66.816 ms; the host tests check the values of `docs/frame-format.md` and of the preliminary model.
 
+## Frame encoding
+
+`lib/frame/` writes the 20-byte frame without the authentication tag ([docs/frame-format.md](../docs/frame-format.md),
+D4), little endian. `frame_encode()` refuses a reserved message type, alarm flag bits 3–7, hop count 0 and a too small
+buffer, so a frame that the receiver would reject is never sent. The host tests encode the examples of
+`frame-format.md`, which the logger tests decode as well.
+
 ## Gateway serial lines
 
 `lib/gateway/` formats the lines that the gateway sends to the laptop over USB serial

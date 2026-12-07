@@ -1,8 +1,8 @@
 # Gateway logger
 
-Laptop-side Python program: reads the gateway board over USB serial, adds a laptop time stamp, decodes every frame and
-writes one row per frame to `data/runs/<run_id>/frames.csv`, every received line to `serial.log`, plus the run
-metadata (`run.json`).
+Laptop-side Python program: reads the gateway board over USB serial, adds a laptop time stamp, decodes parsed frame
+lines and writes one row per parsed frame line to `data/runs/<run_id>/frames.csv`, every received line (including
+unparseable lines) to `serial.log`, plus the run metadata (`run.json`).
 The serial port is a command-line parameter, because its name differs between systems (for example `COM3` on Windows,
 `/dev/ttyACM0` or `/dev/ttyUSB0` on Linux, `/dev/cu.*` on macOS). Paths are built with `pathlib`.
 
@@ -43,8 +43,9 @@ the values are specific to that run; keep only templates in the repository.
 ## Output
 
 - `serial.log`: every received line, unchanged, in binary form with the laptop time stamp.
-- `frames.csv`: one row per frame line, with the columns and units of D11. A rejected frame is still written; fields
-  that cannot be decoded are empty.
+- `frames.csv`: one row per parsed frame line, with the columns and units of D11 and rejection rules of D14
+  (unparseable frame lines stay in `serial.log` only). A rejected frame is still written; fields that cannot be decoded
+  are empty.
 - `run.json`: the run metadata of D11, written at the start and updated on exit.
 
 `pyserial==3.5` is installed by `scripts/setup.sh` through `requirements-dev.txt`.

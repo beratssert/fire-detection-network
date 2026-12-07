@@ -77,3 +77,28 @@ def test_latest_state_clears_alarm_and_reject_does_not_create_alarm():
     assert states["2"] == {"status": "alarm", "flags": ("humidity",)}
     assert "3" not in states
     assert active_alarm_names(run) == ("humidity",)
+
+
+def test_lost_frame_estimate_resets_at_epoch_and_counter_restart():
+    run = RunData(
+        metadata={},
+        frames=(
+            {"node_id": "1", "epoch": "1", "counter": "10", "reject_reason": ""},
+            {"node_id": "1", "epoch": "1", "counter": "13", "reject_reason": ""},
+            {"node_id": "1", "epoch": "2", "counter": "1", "reject_reason": ""},
+            {"node_id": "1", "epoch": "2", "counter": "bad", "reject_reason": ""},
+            {"node_id": "1", "epoch": "2", "counter": "4", "reject_reason": ""},
+            {"node_id": "1", "epoch": "2", "counter": "3", "reject_reason": ""},
+            {"node_id": "1", "epoch": "2", "counter": "4", "reject_reason": ""},
+        ),
+        serial_lines=(),
+    )
+
+    assert estimate_lost_frames(run) == 4
+
+
+def test_invalid_alarm_flags_and_empty_topology_are_tolerated():
+    assert alarm_flags("") == []
+    assert alarm_flags("not-an-integer") == []
+    assert topology_nodes("") == []
+    assert topology_nodes(None) == []

@@ -56,7 +56,7 @@ def _read_frames(path: Path) -> tuple[dict[str, str], ...]:
     try:
         with path.open("r", encoding="utf-8", newline="") as handle:
             reader = csv.DictReader(handle)
-            if reader.fieldnames != FRAMES_COLUMNS:
+            if reader.fieldnames is None or reader.fieldnames[: len(FRAMES_COLUMNS)] != FRAMES_COLUMNS:
                 return ()
 
             valid_rows: list[dict[str, str]] = []
@@ -67,7 +67,7 @@ def _read_frames(path: Path) -> tuple[dict[str, str], ...]:
                     continue
                 if not row["frame_id"]:
                     continue
-                valid_rows.append(dict(row))
+                valid_rows.append({column: row[column] for column in FRAMES_COLUMNS})
             return tuple(valid_rows)
     except (OSError, UnicodeDecodeError, csv.Error):
         return ()

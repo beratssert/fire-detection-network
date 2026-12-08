@@ -33,6 +33,14 @@ Offsets within the data field:
   Bits 3–7 are 0. The thresholds are firmware configuration, not part of this contract.
 - **Not available:** a value that was not measured (for example a sensor that is not fitted) is sent as the value in
   the last column.
+- **Age of the readings:** temperature, humidity and battery voltage are measured for every frame. The gas resistance
+  is measured only every `NODE_GAS_INTERVAL_S` (default 300 s, [firmware/README.md](../firmware/README.md#node-loop-m1));
+  frames in between carry the last measured value, which is therefore up to that interval old, and its alarm flag is
+  evaluated on that value (D15). The frame has no time stamp of its own; the logger records the receive time.
+- **Restart (M1, M2):** the epoch is always 1 until the non-volatile epoch of M3 (see *Security fields*). After a
+  restart the counter starts again at 0, so the same epoch and counter values appear again, and the node sends a
+  heartbeat at once; so a node sends one heartbeat per hour plus one at every start-up (D15). A counter that falls back
+  to 0 therefore marks a restart, not lost frames.
 
 ## Examples
 

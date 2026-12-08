@@ -158,6 +158,37 @@ definition. `airtime_ldro_needed()` gives the low data rate optimisation of the 
 16.384 ms: SF11 and SF12 at 125 kHz). Examples with D13: the 20-byte frame of M1 takes 56.576 ms, the 28-byte frame of
 M3 66.816 ms; the host tests check the values of `docs/frame-format.md` and of the preliminary model.
 
+## Frame encoding
+
+`lib/frame/` writes the 20-byte frame without the authentication tag ([docs/frame-format.md](../docs/frame-format.md),
+D4), little endian. `frame_encode()` refuses a reserved message type, alarm flag bits 3–7, hop count 0 and a too small
+buffer, so a frame that the receiver would reject is never sent. The host tests encode the examples of
+`frame-format.md`, which the logger tests decode as well.
+
+## Node loop (M1)
+
+`lib/node/` decides what a leaf node sends and when (agreed in #18). It does not read the clock or the radio: the
+board code wakes it every `NODE_SAMPLE_INTERVAL_S`, reads the sensors and calls `node_step()` with the time in seconds
+and the reading, then hands the returned frames to the transmit layer. In M1 the transmit layer sends them at once,
+without acknowledgement or retry (pure ALOHA; the gateway listens all the time, and losses show up in the counter); the
+listen slots of M2 replace only that layer.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `NODE_SAMPLE_INTERVAL_S` | 60 s | temperature, humidity (and battery) are read at every wake-up |
+| `NODE_GAS_INTERVAL_S` | 300 s | the gas resistance is taken only this often; frames in between carry the last value (D15) |
+| `NODE_HEARTBEAT_INTERVAL_S` | 3600 s | a heartbeat at start-up, then on a fixed hourly schedule; missed ones are not sent twice |
+| `NODE_ALARM_MIN_INTERVAL_S` | 60 s | an alarm is sent at once and repeated while it lasts, on a fixed schedule from its start: one per interval on average, and none lost when a wake-up comes a second early |
+
+The values are compile-time configuration (`-DNODE_HEARTBEAT_INTERVAL_S=120`, for example, for a bench test).
+
+- **Alarm** (message type 2) only while temperature or gas is beyond its threshold. Low humidity alone is fire danger,
+  not a fire: it sets its flag (bit 1) in every frame but makes no alarm, and no extra heartbeat, so that the analysis
+  can count one heartbeat per hour plus one at every start-up.
+- If an alarm and a heartbeat are due at the same time, both are sent, the alarm first.
+- Hop count 1, epoch 1 (the non-volatile epoch belongs to M3), counter from 0 and +1 per frame. After a restart the
+  counter starts again at 0 and a heartbeat is sent at once (D15), so the analysis can tell a restart from lost frames.
+
 ## Gateway serial lines
 
 `lib/gateway/` formats the lines that the gateway sends to the laptop over USB serial

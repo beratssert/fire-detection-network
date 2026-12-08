@@ -47,6 +47,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     lib/sensors/sensors.c
     lib/gateway/gateway.c
     lib/airtime/airtime.c
+    lib/frame/frame.c
+    lib/node/node.c
 )
 
 # Add include paths

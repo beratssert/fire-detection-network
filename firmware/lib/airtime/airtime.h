@@ -37,12 +37,15 @@ typedef struct {
     bool explicit_header;      /* true for explicit header (IH = 0), false for implicit (IH = 1) */
     bool crc_on;               /* true if payload CRC is enabled (CRC = 1) */
     bool ldro;                 /* true if low data rate optimisation is enabled (DE = 1) */
+    uint32_t frequency_hz;     /* RF carrier frequency in Hz, e.g. 868100000 */
+    uint8_t sync_word;         /* LoRa sync word byte: 0x12 private network, 0x34 public LoRaWAN */
+    int8_t tx_power_dbm;       /* transmit power in dBm (-9..22 on high-power PA) */
 } lora_params_t;
 
 /*
  * Returns the default radio parameters decided in D13 (firmware/README.md, Radio settings):
- * SF7, 125 kHz, CR 4/5, 8-symbol preamble, explicit header, CRC on,
- * and ldro = airtime_ldro_needed(7, 125000).
+ * 868.1 MHz, SF7, 125 kHz, CR 4/5, 8-symbol preamble, explicit header, CRC on,
+ * ldro = airtime_ldro_needed(7, 125000), private sync word 0x12 and 14 dBm transmit power.
  */
 lora_params_t lora_params_d13(void);
 
@@ -56,8 +59,9 @@ bool airtime_ldro_needed(uint8_t sf, uint32_t bandwidth_hz);
 
 /*
  * Computes the LoRa time on air in microseconds for the given modulation parameters and payload
- * length in bytes (0..255). Returns 0 if p is NULL, sf is outside 7..12, bandwidth_hz is not
- * 125000, 250000 or 500000, or coding_rate is outside 1..4.
+ * length in bytes (0..255). Ignores frequency_hz, sync_word and tx_power_dbm. Returns 0 if p is
+ * NULL, sf is outside 7..12, bandwidth_hz is not 125000, 250000 or 500000, or coding_rate is
+ * outside 1..4.
  */
 uint32_t airtime_us(const lora_params_t *p, uint8_t payload_len);
 

@@ -10,6 +10,10 @@ BAUD_RATE = 115200
 READ_TIMEOUT_S = 0.2
 
 
+class SerialPortLost(OSError):
+    """Raised when reading from the serial port fails during a run."""
+
+
 def open_serial(port: str) -> serial.Serial:
     return serial.Serial(
         port=port,
@@ -27,14 +31,28 @@ def read_lines(
     on_line: Callable[[bytes], None],
 ) -> None:
     buffer = bytearray()
+
+    def flush() -> None:
+        if buffer:
+            fragment = bytes(buffer)
+            buffer.clear()
+            on_line(fragment)
+
     while not should_stop():
-        chunk = port.readline()
+        try:
+            chunk = port.readline()
+        except OSError as error:
+            flush()
+            raise SerialPortLost(str(error)) from error
+        except KeyboardInterrupt:
+            flush()
+            raise
         if not chunk:
             continue
         buffer.extend(chunk)
         while (index := buffer.find(b"\n")) >= 0:
-            on_line(bytes(buffer[: index + 1]))
+            line = bytes(buffer[: index + 1])
             del buffer[: index + 1]
+            on_line(line)
 
-    if buffer:
-        on_line(bytes(buffer))
+    flush()

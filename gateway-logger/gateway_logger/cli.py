@@ -14,7 +14,7 @@ from .frame_codec import evaluate_frame
 from .run_id import generate_run_id
 from .run_store import RunStore, current_logger_version
 from .serial_line import classify_line, firmware_version_from_diagnostic, parse_frame_line
-from .serial_reader import open_serial, read_lines
+from .serial_reader import SerialPortLost, open_serial, read_lines
 from .timeutil import utc_now
 
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "data" / "runs"
@@ -134,14 +134,28 @@ def main(
                 reject_reason=reject_reason,
             )
 
+        read_error: SerialPortLost | None = None
         try:
             read_lines(serial_port, stop.is_set, handle_line)
         except KeyboardInterrupt:
             pass
+        except SerialPortLost as error:
+            read_error = error
         finally:
             store.close(utc_now())
     finally:
-        serial_port.close()
+        try:
+            serial_port.close()
+        except OSError:
+            pass
+
+    if read_error is not None:
+        print(
+            f"error: serial port {args.port} lost during the run: {read_error}; "
+            f"the run folder {store.run_dir} is closed",
+            file=sys.stderr,
+        )
+        return 1
 
     return 0
 

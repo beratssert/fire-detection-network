@@ -46,6 +46,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     lib/sensors/sensors.c
     lib/gateway/gateway.c
+    lib/airtime/airtime.c
 )
 
 # Add include paths

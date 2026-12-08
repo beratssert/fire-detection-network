@@ -148,6 +148,16 @@ with the real sensors):
 | humidity | bit 1 (`0x02`) | `< 20.00 %RH` | below the 30-30-30 high-risk bound to reduce dry-afternoon false alarms |
 | gas resistance | bit 2 (`0x04`) | `< 20000 Ω` | MOx resistance drops sharply in smoke/VOCs; M5 will evaluate a rolling baseline |
 
+## Time on air
+
+`lib/airtime/` computes how long a LoRa frame is on air (`airtime_us()`), with the formula of Semtech AN1200.13 that
+the preliminary model used (`poster/lora.py`), in integer arithmetic; for 125, 250 and 500 kHz the result in
+microseconds is exact. `lora_params_d13()` holds the radio settings of D13 (above), so the radio code, the duty-cycle
+accounting of WP2 (at most 36 s of transmission per hour) and hypothesis 3 (measured against computed airtime) use one
+definition. `airtime_ldro_needed()` gives the low data rate optimisation of the table above (symbol time of at least
+16.384 ms: SF11 and SF12 at 125 kHz). Examples with D13: the 20-byte frame of M1 takes 56.576 ms, the 28-byte frame of
+M3 66.816 ms; the host tests check the values of `docs/frame-format.md` and of the preliminary model.
+
 ## Gateway serial lines
 
 `lib/gateway/` formats the lines that the gateway sends to the laptop over USB serial

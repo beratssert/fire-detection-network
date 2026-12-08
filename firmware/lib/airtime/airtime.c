@@ -26,7 +26,10 @@ lora_params_t lora_params_d13(void)
         .preamble_symbols = 8U,
         .explicit_header = true,
         .crc_on = true,
-        .ldro = airtime_ldro_needed(7U, 125000U)
+        .ldro = airtime_ldro_needed(7U, 125000U),
+        .frequency_hz = 868100000U,
+        .sync_word = 0x12U,
+        .tx_power_dbm = 14
     };
     return p;
 }

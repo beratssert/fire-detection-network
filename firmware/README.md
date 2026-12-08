@@ -189,6 +189,23 @@ The values are compile-time configuration (`-DNODE_HEARTBEAT_INTERVAL_S=120`, fo
 - Hop count 1, epoch 1 (the non-volatile epoch belongs to M3), counter from 0 and +1 per frame. After a restart the
   counter starts again at 0 and a heartbeat is sent at once (D15), so the analysis can tell a restart from lost frames.
 
+## Radio commands
+
+`lib/radio/` turns the D13 settings into the command bytes of the STM32WLE5 sub-GHz radio (SX126x command set);
+the board code sends them over the SUBGHZ SPI. `lora_params_d13()` (`lib/airtime/`) holds all of D13, including
+the frequency, the sync word and the TX power, so the radio and the airtime use one definition.
+`radio_config_commands()` writes eleven commands: image calibration for the band, LoRa packet type, frequency
+(868.1 MHz = `36 41 99 99`), the high-power PA, its over-current limit, TX power with a 40 µs ramp, buffer base,
+modulation and packet parameters, the private sync word (register 0x0740 = `14 24`) and the interrupt mask. Every
+value comes from ST's STM32CubeWL driver and is checked byte for byte by the host tests.
+`radio_rssi_half_db()` and `radio_snr_quarter_db()` convert Get_PacketStatus into the units of
+`gateway_line_frame()`.
+
+**Wio-E5 board facts** (Seeed, [Wio-E5 module wiki](https://wiki.seeedstudio.com/LoRa-E5_STM32WLE5JC_Module/)),
+for the board code: the module transmits only through the high-power PA (RFO_HP); the RF switch is on PA4/PA5
+(receive PA4=1 PA5=0, transmit PA4=0 PA5=1); the 32 MHz TCXO is powered from PB0. The PA set-up for +14 dBm is ST's
+(`04 07 00 01`, power 14); a more efficient set-up for +14 dBm is an open question on #18.
+
 ## Gateway serial lines
 
 `lib/gateway/` formats the lines that the gateway sends to the laptop over USB serial

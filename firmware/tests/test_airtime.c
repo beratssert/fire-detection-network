@@ -26,6 +26,19 @@ static void test_d13_settings(void)
     TEST_ASSERT_TRUE(p.explicit_header);
     TEST_ASSERT_TRUE(p.crc_on);
     TEST_ASSERT_FALSE(p.ldro);
+    /* the rest of D13, so that it has one definition (review of #40) */
+    TEST_ASSERT_EQUAL_UINT32(868100000U, p.frequency_hz);
+    TEST_ASSERT_EQUAL_HEX8(0x12, p.sync_word);
+    TEST_ASSERT_EQUAL_INT8(14, p.tx_power_dbm);
+}
+
+static void test_frequency_sync_word_and_power_do_not_change_the_airtime(void)
+{
+    lora_params_t p = lora_params_d13();
+    p.frequency_hz = 433920000U;
+    p.sync_word = 0x34;
+    p.tx_power_dbm = 22;
+    TEST_ASSERT_EQUAL_UINT32(56576U, airtime_us(&p, 20U));
 }
 
 /* --- the values of docs/frame-format.md (Airtime) --- */
@@ -165,6 +178,7 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_d13_settings);
+    RUN_TEST(test_frequency_sync_word_and_power_do_not_change_the_airtime);
     RUN_TEST(test_frame_without_tag_sf7);
     RUN_TEST(test_frame_with_tag_sf7);
     RUN_TEST(test_sf11_before_and_after_the_hop_count_byte);

@@ -49,6 +49,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     lib/airtime/airtime.c
     lib/frame/frame.c
     lib/node/node.c
+    lib/radio/radio.c
 )
 
 # Add include paths

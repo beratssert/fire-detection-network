@@ -64,3 +64,38 @@ def test_open_serial_uses_the_contract_settings(monkeypatch):
         "stopbits": 1,
         "timeout": 0.2,
     }
+
+
+class FailingPort:
+    def __init__(self, chunks, error):
+        self.chunks = list(chunks)
+        self.error = error
+
+    def readline(self):
+        if self.chunks:
+            return self.chunks.pop(0)
+        raise self.error
+
+
+def test_a_lost_port_raises_serial_port_lost_after_the_fragment():
+    # suggestion S24
+    import pytest
+    from gateway_logger.serial_reader import SerialPortLost
+
+    seen = []
+    with pytest.raises(SerialPortLost) as error:
+        read_lines(FailingPort([b"one\n", b"tw"], OSError(5, "Input/output error")), lambda: False, seen.append)
+
+    assert seen == [b"one\n", b"tw"]
+    assert isinstance(error.value, OSError)
+    assert isinstance(error.value.__cause__, OSError)
+
+
+def test_ctrl_c_passes_the_fragment_on_and_is_not_a_lost_port():
+    import pytest
+
+    seen = []
+    with pytest.raises(KeyboardInterrupt):
+        read_lines(FailingPort([b"half"], KeyboardInterrupt()), lambda: False, seen.append)
+
+    assert seen == [b"half"]

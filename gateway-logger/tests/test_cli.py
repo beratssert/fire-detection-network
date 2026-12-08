@@ -363,3 +363,134 @@ def test_writes_the_end_time_when_the_reader_is_interrupted(tmp_path):
     assert port.closed is True
     data = json.loads((tmp_path / RUN_ID / "run.json").read_text(encoding="utf-8"))
     assert data["end_utc"] is not None
+
+
+class PulledPort:
+    """A port that delivers some lines and then disappears, as when the USB cable is pulled."""
+
+    def __init__(self, lines, error, close_error=None):
+        self.lines = list(lines)
+        self.error = error
+        self.close_error = close_error
+        self.closed = False
+
+    def readline(self):
+        if self.lines:
+            return self.lines.pop(0)
+        raise self.error
+
+    def close(self):
+        self.closed = True
+        if self.close_error is not None:
+            raise self.close_error
+
+
+def run_with_pulled_port(tmp_path, port):
+    return main(
+        ["--port", "/dev/ttyACM0", "--run-id", RUN_ID, "--out", str(tmp_path)],
+        port=port,
+        stop_event=Event(),
+    )
+
+
+@pytest.mark.parametrize("error_type", ["serial", "os"])
+def test_a_pulled_usb_cable_ends_the_run_with_a_message(tmp_path, capsys, error_type):
+    import serial
+
+    if error_type == "serial":
+        error = serial.SerialException("device reports readiness to read but returned no data")
+    else:
+        error = OSError(5, "Input/output error")
+    port = PulledPort([b"# start role=gateway fw=1a2b3c4\n", HEARTBEAT], error)
+
+    result = run_with_pulled_port(tmp_path, port)
+
+    assert result == 1
+    err = capsys.readouterr().err
+    assert "Traceback" not in err
+    assert "usage:" not in err
+    assert err.count("\n") == 1
+    assert err.startswith("error: serial port /dev/ttyACM0 lost during the run")
+    assert str(tmp_path / RUN_ID) in err
+    assert port.closed is True
+    run_dir = tmp_path / RUN_ID
+    assert len((run_dir / "serial.log").read_bytes().splitlines()) == 2
+    assert len(read_frames(run_dir / "frames.csv")) == 2  # header and the heartbeat received before
+    assert json.loads((run_dir / "run.json").read_text(encoding="utf-8"))["end_utc"] is not None
+
+
+def test_an_error_while_closing_the_lost_port_is_ignored(tmp_path, capsys):
+    import serial
+
+    port = PulledPort([HEARTBEAT], serial.SerialException("gone"), close_error=OSError(19, "No such device"))
+
+    result = run_with_pulled_port(tmp_path, port)
+
+    assert result == 1
+    err = capsys.readouterr().err
+    assert "Traceback" not in err
+    assert err.startswith("error: serial port /dev/ttyACM0 lost during the run")  # suggestion S23
+    assert port.closed is True
+    assert json.loads((tmp_path / RUN_ID / "run.json").read_text(encoding="utf-8"))["end_utc"] is not None
+
+
+def test_no_free_run_number_is_a_user_error(tmp_path, monkeypatch, capsys):
+    # The error branch of generate_run_id, untested in #39 (review of #39).
+    def full(start, site, out_dir):
+        raise ValueError("no free run number for 20261205T1430Z_lab_01..99")
+
+    monkeypatch.setattr("gateway_logger.cli.generate_run_id", full)
+
+    with pytest.raises(SystemExit) as error:
+        run_logger(tmp_path, [HEARTBEAT], "--site", "lab")
+
+    assert_user_error(capsys, error, "no free run number")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_fragment_read_before_the_cable_is_pulled_is_kept(tmp_path, capsys):
+    # suggestion S21: serial.log keeps every byte received, also half a line when the port disappears
+    import serial
+
+    port = PulledPort([HEARTBEAT, b"F,-87.5,6.25,none,0100"], serial.SerialException("gone"))
+
+    assert run_with_pulled_port(tmp_path, port) == 1
+    run_dir = tmp_path / RUN_ID
+    serial_lines = (run_dir / "serial.log").read_bytes().splitlines()
+    assert len(serial_lines) == 2
+    assert serial_lines[1].endswith(b" F,-87.5,6.25,none,0100")
+    assert len(read_frames(run_dir / "frames.csv")) == 2  # the fragment is no frame row
+
+
+def test_the_fragment_is_kept_at_ctrl_c(tmp_path):
+    class InterruptedPort(PulledPort):
+        def readline(self):
+            if self.lines:
+                return self.lines.pop(0)
+            raise KeyboardInterrupt
+
+    port = InterruptedPort([HEARTBEAT, b"F,-87.5"], None)
+
+    assert run_with_pulled_port(tmp_path, port) == 0
+    serial_lines = (tmp_path / RUN_ID / "serial.log").read_bytes().splitlines()
+    assert serial_lines[-1].endswith(b" F,-87.5")
+
+
+def test_a_write_error_is_not_reported_as_a_lost_port(tmp_path, monkeypatch, capsys):
+    # suggestion S22: a full disk is not a pulled cable; only errors of reading the port end the run that way
+    from gateway_logger.run_store import RunStore
+
+    def full_disk(self, line, rx_time):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(RunStore, "write_serial", full_disk)
+    stop = Event()
+    port = FakePort([HEARTBEAT], stop)
+
+    with pytest.raises(OSError, match="No space left"):
+        main(["--port", "/dev/ttyACM0", "--run-id", RUN_ID, "--out", str(tmp_path)], port=port, stop_event=stop)
+
+    assert "lost during the run" not in capsys.readouterr().err
+    assert port.closed is True
+    # the run folder is still closed (suggestion S25)
+    assert json.loads((tmp_path / RUN_ID / "run.json").read_text(encoding="utf-8"))["end_utc"] is not None

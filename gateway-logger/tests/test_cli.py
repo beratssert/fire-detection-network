@@ -139,16 +139,139 @@ def test_refuses_to_start_without_a_site_or_run_id(tmp_path):
         main(["--port", "fake", "--out", str(tmp_path)], port=port, stop_event=stop)
 
 
-def test_does_not_create_a_run_when_the_port_cannot_be_opened(tmp_path, monkeypatch):
+def assert_user_error(capsys, error, *words):
+    """A user error ends with argparse's message (exit code 2), not with a traceback (#20)."""
+    assert error.value.code == 2
+    err = capsys.readouterr().err
+    assert "Traceback" not in err
+    assert "error:" in err
+    for word in words:
+        assert word in err
+
+
+def test_does_not_create_a_run_when_the_port_cannot_be_opened(tmp_path, monkeypatch, capsys):
     def fail_to_open(port):
         raise OSError("no such port")
 
     monkeypatch.setattr("gateway_logger.cli.open_serial", fail_to_open)
 
-    with pytest.raises(OSError):
+    with pytest.raises(SystemExit) as error:
         main(["--port", "missing", "--run-id", RUN_ID, "--out", str(tmp_path)])
 
+    assert_user_error(capsys, error, "missing", "no such port")
     assert not (tmp_path / RUN_ID).exists()
+
+
+def test_a_serial_exception_is_a_user_error(tmp_path, monkeypatch, capsys):
+    import serial
+
+    def fail_to_open(port):
+        raise serial.SerialException("could not open port /dev/ttyACM9")
+
+    monkeypatch.setattr("gateway_logger.cli.open_serial", fail_to_open)
+
+    with pytest.raises(SystemExit) as error:
+        main(["--port", "/dev/ttyACM9", "--run-id", RUN_ID, "--out", str(tmp_path)])
+
+    assert_user_error(capsys, error, "/dev/ttyACM9")
+    assert not (tmp_path / RUN_ID).exists()
+
+
+def test_an_invalid_run_id_is_a_user_error(tmp_path, capsys):
+    with pytest.raises(SystemExit) as error:
+        run_logger(tmp_path, [HEARTBEAT], "--run-id", "not-a-run-id")
+
+    assert_user_error(capsys, error, "not-a-run-id")
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("option", "value", "field"),
+    [
+        ("--spreading-factor", "6", "spreading_factor"),
+        ("--spreading-factor", "13", "spreading_factor"),
+        ("--bandwidth-khz", "0", "bandwidth_khz"),
+        ("--distance-m", "-1", "distance_m"),
+    ],
+)
+def test_a_value_out_of_range_is_a_user_error(tmp_path, capsys, option, value, field):
+    with pytest.raises(SystemExit) as error:
+        run_logger(tmp_path, [HEARTBEAT], "--run-id", RUN_ID, option, value)
+
+    assert_user_error(capsys, error, field)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_an_existing_run_folder_is_a_user_error_and_is_not_touched(tmp_path, capsys):
+    run_dir = tmp_path / RUN_ID
+    run_dir.mkdir()
+    (run_dir / "frames.csv").write_text("earlier run\n", encoding="utf-8")
+
+    stop = Event()
+    port = FakePort([HEARTBEAT], stop)
+    with pytest.raises(SystemExit) as error:
+        main(["--port", "fake", "--out", str(tmp_path), "--run-id", RUN_ID], port=port, stop_event=stop)
+
+    assert_user_error(capsys, error, RUN_ID)
+    assert port.closed is True
+    assert sorted(p.name for p in run_dir.iterdir()) == ["frames.csv"]
+    assert (run_dir / "frames.csv").read_text(encoding="utf-8") == "earlier run\n"
+
+
+def test_an_unwritable_output_folder_is_a_user_error(tmp_path, monkeypatch, capsys):
+    # Any OSError while the run folder is created (e.g. no write permission on --out) is a user error.
+    def refuse(run_dir, **kwargs):
+        raise PermissionError(13, "Permission denied", str(run_dir))
+
+    monkeypatch.setattr("gateway_logger.cli.RunStore", refuse)
+    stop = Event()
+    port = FakePort([HEARTBEAT], stop)
+    with pytest.raises(SystemExit) as error:
+        main(["--port", "fake", "--out", str(tmp_path), "--run-id", RUN_ID], port=port, stop_event=stop)
+
+    assert_user_error(capsys, error, "Permission denied")
+    assert port.closed is True
+
+
+def test_a_fragment_at_the_end_of_the_run_goes_to_the_serial_log_only(tmp_path):
+    # Ctrl+C in the middle of a line: the last chunk has no line end, even if it looks like a whole frame (#20).
+    fragment = HEARTBEAT.rstrip(b"\n")
+    result, _ = run_logger(tmp_path, [ALARM, fragment], "--run-id", RUN_ID)
+
+    assert result == 0
+    run_dir = tmp_path / RUN_ID
+    serial_lines = (run_dir / "serial.log").read_bytes().splitlines()
+    assert len(serial_lines) == 2
+    assert serial_lines[1].endswith(b" " + fragment)
+    rows = read_frames(run_dir / "frames.csv")
+    assert len(rows) == 2  # header and the alarm, not the fragment
+    assert rows[1][2] == "1"
+    assert rows[1][9] == "27.41"
+
+
+def test_a_short_fragment_at_the_end_is_no_length_row(tmp_path):
+    result, _ = run_logger(tmp_path, [HEARTBEAT, b"F,-87.5,6.25,none,0100"], "--run-id", RUN_ID)
+
+    assert result == 0
+    rows = read_frames(tmp_path / RUN_ID / "frames.csv")
+    assert len(rows) == 2
+    assert all(row[16] != "length" for row in rows[1:])
+    assert len((tmp_path / RUN_ID / "serial.log").read_bytes().splitlines()) == 2
+
+
+def test_records_the_overflow_example_line(tmp_path):
+    # The fifth example line of docs/serial-protocol.md.
+    lines = [b"# start role=gateway fw=1a2b3c4\n", HEARTBEAT, b"# overflow dropped=3\n", ALARM]
+    result, _ = run_logger(tmp_path, lines, "--run-id", RUN_ID)
+
+    assert result == 0
+    run_dir = tmp_path / RUN_ID
+    serial_lines = (run_dir / "serial.log").read_bytes().splitlines()
+    assert len(serial_lines) == 4
+    assert serial_lines[2].endswith(b" # overflow dropped=3")
+    rows = read_frames(run_dir / "frames.csv")
+    assert len(rows) == 3  # the diagnostic line is no frame row
+    assert [row[0] for row in rows[1:]] == ["1", "2"]
 
 
 def test_reads_metadata_from_a_config_file(tmp_path, monkeypatch):

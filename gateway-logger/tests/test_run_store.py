@@ -228,7 +228,8 @@ def test_reads_the_logger_version_from_git(monkeypatch):
         stdout = "abc1234-dirty\n"
 
     def fake_run(*args, **kwargs):
-        assert args[0] == ["git", "describe", "--always", "--dirty"]
+        # --exclude=* keeps a milestone tag from replacing the commit hash (docs/data-model.md, #20)
+        assert args[0] == ["git", "describe", "--always", "--dirty", "--exclude=*"]
         return Result()
 
     monkeypatch.setattr("gateway_logger.run_store.subprocess.run", fake_run)

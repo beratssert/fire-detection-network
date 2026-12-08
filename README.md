@@ -137,6 +137,7 @@ No commercial product, patent or utility model is planned.
 |---|---|
 | [`firmware/`](firmware/) | node, relay and gateway firmware (STM32WLE5JC) |
 | [`gateway-logger/`](gateway-logger/) | laptop-side frame logger (Python) |
+| [`viewer/`](viewer/) | local web page that shows a run live or replays it (Streamlit), with a demo run |
 | [`analysis/`](analysis/) | measurement analysis and comparison with the preliminary model |
 | [`data/`](data/) | raw measurement data, one folder per test run |
 | [`poster/`](poster/) | archive of the preliminary analyses (frozen): model code, results and the poster ([how the results are computed](poster/METHOD.md)) |

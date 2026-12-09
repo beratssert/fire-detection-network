@@ -36,6 +36,8 @@ PYTHONPATH=gateway-logger python -m gateway_logger --port /dev/ttyACM0 \
 - The gateway start line `# start role=gateway fw=<hash>` fills `firmware_version` when it was not given on the
   command line or in the config. If it differs from a configured version, the logger warns on stderr and records
   the gateway-reported version.
+- A firmware version `<hash>-dirty` or `unknown` (from the start line or configured) is recorded as it is, with one
+  warning on stderr per value: such a firmware is not one commit, so the run is not for a measurement (D16).
 
 The example config is [`config.example.json`](config.example.json). Copy it outside the repository for a real run if
 the values are specific to that run; keep only templates in the repository.

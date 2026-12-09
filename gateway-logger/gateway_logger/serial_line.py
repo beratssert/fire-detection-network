@@ -80,3 +80,23 @@ def firmware_version_from_diagnostic(line: bytes) -> str | None:
 
     match = _START_DIAGNOSTIC_RE.fullmatch(text)
     return match.group(1) if match else None
+
+
+def firmware_version_warning(version: str) -> str | None:
+    """Return why a gateway firmware version is not one commit, or ``None`` if it is.
+
+    The firmware writes ``git describe --always --dirty --exclude=*`` into its start line
+    (docs/serial-protocol.md): ``<hash>-dirty`` for a build with uncommitted changes and ``unknown``
+    for a build without git. Neither identifies the code that ran, so such a run is not a measurement
+    (firmware/README.md, *Which commit is flashed*).
+    """
+    if version.endswith("-dirty"):
+        reason = "was built with uncommitted changes"
+    elif version == "unknown":
+        reason = "was built without git"
+    else:
+        return None
+    return (
+        f"gateway firmware {version!r} {reason}; this run is not for a measurement "
+        "(firmware/README.md, Which commit is flashed)"
+    )

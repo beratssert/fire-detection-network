@@ -72,7 +72,7 @@ UTF-8 JSON object. A missing or not applicable value is `null`.
 | `tx_power_dbm` | int | dBm |
 | `distance_m` | number | m, for a distance test |
 | `topology` | string | routes of the run, e.g. `2 -> 1 -> 0` |
-| `firmware_version` | string | git commit hash of the firmware on the boards |
+| `firmware_version` | string | git commit hash of the firmware on the boards; `<hash>-dirty` or `unknown` for a build that is not one commit (D16, [serial-protocol.md](serial-protocol.md)), never used for a measurement |
 | `logger_version` | string | git commit hash of the logger |
 | `notes` | string | |
 

@@ -13,7 +13,12 @@ from .config import FIELDS, load_config, resolve_metadata
 from .frame_codec import evaluate_frame
 from .run_id import generate_run_id
 from .run_store import RunStore, current_logger_version
-from .serial_line import classify_line, firmware_version_from_diagnostic, parse_frame_line
+from .serial_line import (
+    classify_line,
+    firmware_version_from_diagnostic,
+    firmware_version_warning,
+    parse_frame_line,
+)
 from .serial_reader import SerialPortLost, open_serial, read_lines
 from .timeutil import utc_now
 
@@ -95,6 +100,19 @@ def main(
         if stop_event is None:
             _install_signal_handlers(stop)
 
+        warned_versions: set[str] = set()
+
+        def warn_about_firmware_version(version: str | None) -> None:
+            # Once per version, whether it comes from the configuration or a start line.
+            if version is None or version in warned_versions:
+                return
+            warned_versions.add(version)
+            warning = firmware_version_warning(version)
+            if warning:
+                print(f"warning: {warning}", file=sys.stderr)
+
+        warn_about_firmware_version(metadata.firmware_version)
+
         def handle_line(raw: bytes) -> None:
             line = raw.rstrip(b"\r\n")
             rx_time = utc_now()
@@ -115,6 +133,7 @@ def main(
                             file=sys.stderr,
                         )
                     store.set_firmware_version(version)
+                    warn_about_firmware_version(version)
                 return
             if kind != "frame":
                 return

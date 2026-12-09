@@ -330,10 +330,15 @@ workaround, the TX clamp erratum of the high-power PA (register 0x08D8), then th
 node only waits for one TxDone, and the gateway has nothing else to do between frames.
 
 - **Transmit:** the frame is written to the radio buffer, the RF switch is set to transmit, Set_Tx (no radio time-out)
-  is sent, and the IRQ status is polled until TxDone or 1 s. Afterwards the RF switch is off and the radio in standby.
+  is sent, and the IRQ status is polled until TxDone or 1 s. Afterwards the radio is put in standby and then the RF
+  switch off, so the PA is off before the switch opens; a failed SPI command ends the wait at once with `error`.
 - **Receive:** continuous RX (time-out `0xFFFFFF`) with a maximum payload of 255 bytes; after a frame the radio stays in
   RX. A frame with RxDone and a correct CRC becomes an `F` line, one with a CRC error a `# crc_error` line
   (`lib/gateway/`, `docs/serial-protocol.md`); a header error is dropped, since the radio reports no RSSI for it.
+- **Radio error:** after one time-out the HAL keeps its error code until `HAL_SUBGHZ_Init()`, so every later command
+  fails. `subghz_radio_poll_rx()` then returns `SUBGHZ_RX_ERROR`, and the gateway sends one `# radio_error` line and
+  stops polling; the same line follows the start line if the radio cannot be set up. A run then shows a radio failure,
+  not lost frames. The radio is not restarted automatically in M1: reset the board.
 
 **Node (M1).** Every `NODE_SAMPLE_INTERVAL_S` the firmware reads the simulated sensor source of `lib/sensors/`
 (`sensor_sim_init_default()`: one sample per step, cycling through normal, gas drop, high temperature, low humidity and
@@ -346,7 +351,8 @@ sends the returned frames at once. On its own USB serial it writes bench diagnos
 ```
 
 **Gateway (M1).** It receives all the time and writes every frame to the USB serial as it arrives
-(`# start role=gateway fw=<hash>`, then `F` and `# crc_error` lines). The red LED blinks in both roles.
+(`# start role=gateway fw=<hash>`, then `F` and `# crc_error` lines, and `# radio_error` if the radio fails). The red
+LED blinks in both roles.
 
 **Never transmit without an antenna:** most of the power of the high-power PA is then reflected into it. During
 bench tests without a second antenna, put it on the node; a gateway only receives.
@@ -361,8 +367,8 @@ decoder accepted every line. With the antenna only on the node, RSSI was −67 t
 
 `lib/gateway/` formats the lines that the gateway sends to the laptop over USB serial
 ([docs/serial-protocol.md](../docs/serial-protocol.md), D9): the frame line `F,<rssi>,<snr>,<auth>,<frame hex>` and the
-`# start`, `# crc_error` and `# overflow` diagnostic lines. It only formats; the radio and UART code of the gateway
-call it and send the result unchanged. RSSI and SNR are passed as integers in the steps of the radio (0.5 dB and
-0.25 dB) and written with integer arithmetic, so no floating-point `printf` is needed; see
-[`lib/gateway/gateway.h`](lib/gateway/gateway.h) for the sign of the RSSI. A buffer of `GATEWAY_LINE_MAX` bytes
-holds every line, up to a 255-byte frame.
+`# start`, `# crc_error`, `# radio_error` and `# overflow` diagnostic lines. It only formats; the radio and UART code of
+the gateway call it and send the result unchanged. RSSI and SNR are passed as integers in the steps of the radio (0.5 dB
+and 0.25 dB) and written with integer arithmetic, so no floating-point `printf` is needed; see
+[`lib/gateway/gateway.h`](lib/gateway/gateway.h) for the sign of the RSSI. A buffer of `GATEWAY_LINE_MAX` bytes holds
+every line, up to a 255-byte frame.

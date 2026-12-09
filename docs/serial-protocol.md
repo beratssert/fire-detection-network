@@ -42,6 +42,7 @@ The numbers are written with integer arithmetic, so the firmware needs no floati
 | `# start role=gateway fw=<git commit hash>` | after every start-up of the gateway |
 | `# crc_error rssi=<rssi> snr=<snr>` | the radio received a frame with a wrong CRC; it is not forwarded |
 | `# overflow dropped=<n>` | `n` lines were dropped because the transmit buffer was full |
+| `# radio_error` | the radio could not be set up or stopped answering; sent once, then the gateway receives nothing until it is started again |
 
 New diagnostic lines may be added without a decision, as long as they start with `#`.
 

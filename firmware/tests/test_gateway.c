@@ -55,6 +55,21 @@ static void test_example_overflow_line(void)
     assert_line("# overflow dropped=3\n", n);
 }
 
+static void test_radio_error_line(void)
+{
+    size_t n = gateway_line_radio_error(line, sizeof line);
+    assert_line("# radio_error\n", n);
+}
+
+static void test_radio_error_line_that_does_not_fit_returns_zero(void)
+{
+    char small[15]; /* "# radio_error\n" needs 14 characters plus '\0': one byte short */
+    memset(small, 'x', sizeof small);
+    TEST_ASSERT_EQUAL_size_t(0U, gateway_line_radio_error(small, 14U));
+    TEST_ASSERT_EQUAL_size_t(14U, gateway_line_radio_error(small, sizeof small));
+    TEST_ASSERT_EQUAL_STRING("# radio_error\n", small);
+}
+
 /* --- numbers --- */
 
 static void test_rssi_and_snr_near_zero_keep_their_sign(void)
@@ -205,6 +220,8 @@ int main(void)
     RUN_TEST(test_example_frame_line_2);
     RUN_TEST(test_example_crc_error_line);
     RUN_TEST(test_example_overflow_line);
+    RUN_TEST(test_radio_error_line);
+    RUN_TEST(test_radio_error_line_that_does_not_fit_returns_zero);
     RUN_TEST(test_rssi_and_snr_near_zero_keep_their_sign);
     RUN_TEST(test_rssi_and_snr_limits);
     RUN_TEST(test_overflow_counter_limits);

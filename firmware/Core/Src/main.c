@@ -22,6 +22,13 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "gateway/gateway.h"
+#include "radio/radio.h"
+#include "subghz_radio.h"
+#if FIRMWARE_ROLE_NODE
+#include <stdio.h>
+#include "node/node.h"
+#include "sensors/sensors.h"
+#endif
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -41,6 +48,16 @@
 
 /* Longest time to wait for the UART to send one line, in ms. */
 #define UART_TX_TIMEOUT_MS 100U
+
+#if FIRMWARE_ROLE_NODE
+/* Node id of this board, set by firmware/CMakeLists.txt (NODE_ID). */
+#ifndef NODE_ID
+#define NODE_ID 1U
+#endif
+
+/* Longest wait for TxDone, in ms (airtime of a 20-byte frame with the settings of D13: about 57 ms). */
+#define NODE_TX_TIMEOUT_MS 1000U
+#endif
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -103,12 +120,40 @@ int main(void)
   MX_SUBGHZ_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
+#if FIRMWARE_ROLE_NODE
+  /* Node (#18): the node loop of lib/node with the simulated sensor source of lib/sensors, sending over the radio. */
+  lora_params_t radio_params = lora_params_d13();
+  subghz_radio_status_t radio_status = subghz_radio_init(&hsubghz, &radio_params, (uint8_t)FRAME_LEN_NO_TAG);
+  int diag_len = snprintf(serial_line, sizeof serial_line, "# start role=node id=%u fw=%s radio=%s\n", (unsigned int)NODE_ID,
+                          FIRMWARE_VERSION, (radio_status == SUBGHZ_RADIO_OK) ? "ok" : "error");
+  if (diag_len > 0)
+  {
+    (void)HAL_UART_Transmit(&huart1, (const uint8_t *)serial_line, (uint16_t)diag_len, UART_TX_TIMEOUT_MS);
+  }
+  node_config_t node_config = node_config_default((uint16_t)NODE_ID);
+  static node_t node;
+  bool node_ok = node_init(&node, &node_config);
+  static sensor_sim_t sensor_sim;
+  sensor_sim_init_default(&sensor_sim);
+  sensor_source_t sensor_source = sensor_sim_as_source(&sensor_sim);
+  uint32_t next_sample_ms = HAL_GetTick();
+#else
+  /* Gateway: continuous reception with the settings of D13, frames of up to GATEWAY_FRAME_MAX bytes. */
+  lora_params_t radio_params = lora_params_d13();
+  subghz_radio_status_t radio_status = subghz_radio_init(&hsubghz, &radio_params, (uint8_t)GATEWAY_FRAME_MAX);
+  if (radio_status == SUBGHZ_RADIO_OK)
+  {
+    radio_status = subghz_radio_start_rx(&hsubghz);
+  }
+  static uint8_t rx_frame[GATEWAY_FRAME_MAX];
   /* Start line "# start role=gateway fw=<hash>" over USB serial (USART1, 115200 8N1). */
   size_t line_len = gateway_line_start(serial_line, sizeof serial_line, FIRMWARE_VERSION);
   if (line_len > 0U)
   {
     (void)HAL_UART_Transmit(&huart1, (const uint8_t *)serial_line, (uint16_t)line_len, UART_TX_TIMEOUT_MS);
   }
+#endif
+  uint32_t next_led_ms = HAL_GetTick();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -118,8 +163,67 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
-    HAL_Delay(LED_BLINK_HALF_PERIOD_MS);
+#if FIRMWARE_ROLE_NODE
+    /* One step of the node loop every NODE_SAMPLE_INTERVAL_S; time since start-up from the SysTick (M1). */
+    if (node_ok && (radio_status == SUBGHZ_RADIO_OK) && ((int32_t)(HAL_GetTick() - next_sample_ms) >= 0))
+    {
+      next_sample_ms += NODE_SAMPLE_INTERVAL_S * 1000U;
+      sensor_reading_t reading;
+      if (sensor_read(&sensor_source, &reading) == SENSOR_OK)
+      {
+        static uint8_t frames[NODE_FRAMES_PER_STEP_MAX][FRAME_LEN_NO_TAG];
+        size_t n = node_step(&node, HAL_GetTick() / 1000U, &reading, frames, NODE_FRAMES_PER_STEP_MAX);
+        for (size_t i = 0U; i < n; i++)
+        {
+          uint16_t irq = 0U;
+          subghz_radio_status_t tx = subghz_radio_transmit(&hsubghz, frames[i], (uint8_t)FRAME_LEN_NO_TAG,
+                                                           NODE_TX_TIMEOUT_MS, &irq);
+          /* Diagnostic line for the bench: counter (bytes 4-7, little endian), message type and alarm flags. */
+          uint32_t counter = (uint32_t)frames[i][4] | ((uint32_t)frames[i][5] << 8) | ((uint32_t)frames[i][6] << 16) |
+                             ((uint32_t)frames[i][7] << 24);
+          static const char *const tx_names[] = {"ok", "error", "timeout"};
+          diag_len = snprintf(serial_line, sizeof serial_line, "# tx counter=%lu type=%s flags=0x%02x status=%s\n",
+                              (unsigned long)counter, (frames[i][8] == FRAME_MSG_ALARM) ? "alarm" : "heartbeat",
+                              (unsigned int)frames[i][9], tx_names[tx]);
+          if (diag_len > 0)
+          {
+            (void)HAL_UART_Transmit(&huart1, (const uint8_t *)serial_line, (uint16_t)diag_len, UART_TX_TIMEOUT_MS);
+          }
+          (void)irq;
+        }
+      }
+    }
+#else
+    if (radio_status == SUBGHZ_RADIO_OK)
+    {
+      uint8_t rx_len = 0U;
+      uint8_t rssi_pkt = 0U;
+      uint8_t snr_pkt = 0U;
+      subghz_rx_result_t rx = subghz_radio_poll_rx(&hsubghz, rx_frame, (uint8_t)sizeof rx_frame, &rx_len, &rssi_pkt,
+                                                   &snr_pkt);
+      size_t out_len = 0U;
+      if (rx == SUBGHZ_RX_FRAME)
+      {
+        out_len = gateway_line_frame(serial_line, sizeof serial_line, radio_rssi_half_db(rssi_pkt),
+                                     radio_snr_quarter_db(snr_pkt), GATEWAY_AUTH_NONE, rx_frame, rx_len);
+      }
+      else if (rx == SUBGHZ_RX_CRC_ERROR)
+      {
+        out_len = gateway_line_crc_error(serial_line, sizeof serial_line, radio_rssi_half_db(rssi_pkt),
+                                         radio_snr_quarter_db(snr_pkt));
+      }
+      if (out_len > 0U)
+      {
+        (void)HAL_UART_Transmit(&huart1, (const uint8_t *)serial_line, (uint16_t)out_len, UART_TX_TIMEOUT_MS);
+      }
+    }
+#endif
+    /* Red LED: blinks while the firmware runs. */
+    if ((int32_t)(HAL_GetTick() - next_led_ms) >= 0)
+    {
+      next_led_ms += LED_BLINK_HALF_PERIOD_MS;
+      HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin);
+    }
   }
   /* USER CODE END 3 */
 }

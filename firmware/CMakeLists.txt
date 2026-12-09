@@ -50,6 +50,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     lib/frame/frame.c
     lib/node/node.c
     lib/radio/radio.c
+    Core/Src/subghz_radio.c
 )
 
 # Add include paths
@@ -71,10 +72,25 @@ if(NOT FIRMWARE_VERSION)
 endif()
 message(STATUS "Firmware version: ${FIRMWARE_VERSION}")
 
+# Role of the board: gateway (default) or node, e.g. cmake --preset Debug -DFIRMWARE_ROLE=node
+set(FIRMWARE_ROLE gateway CACHE STRING "Role of the board: gateway or node")
+set_property(CACHE FIRMWARE_ROLE PROPERTY STRINGS gateway node)
+if(FIRMWARE_ROLE STREQUAL "node")
+    set(FIRMWARE_ROLE_NODE 1)
+elseif(FIRMWARE_ROLE STREQUAL "gateway")
+    set(FIRMWARE_ROLE_NODE 0)
+else()
+    message(FATAL_ERROR "FIRMWARE_ROLE must be gateway or node, not ${FIRMWARE_ROLE}")
+endif()
+set(NODE_ID 1 CACHE STRING "Node id of a node board (1..65535)")
+message(STATUS "Firmware role: ${FIRMWARE_ROLE}")
+
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
     FIRMWARE_VERSION="${FIRMWARE_VERSION}"
+    FIRMWARE_ROLE_NODE=${FIRMWARE_ROLE_NODE}
+    NODE_ID=${NODE_ID}U
 )
 
 # Remove wrong libob.a library dependency when using cpp files

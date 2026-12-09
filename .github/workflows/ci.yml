@@ -45,6 +45,7 @@ jobs:
       - name: Firmware build
         run: |
           python scripts/install_arm_toolchain.py
+          bash scripts/build-firmware.sh Debug node 1
           bash scripts/build-firmware.sh
       # Enabled by the repository variable SONAR_ENABLED=true once SonarQube Cloud is set up (management/WORKFLOW.md).
       - name: SonarQube Cloud analysis

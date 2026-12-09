@@ -1,9 +1,23 @@
 #!/usr/bin/env bash
 # Build the firmware for the board with the tools installed by scripts/setup.sh (Linux, macOS, Git Bash on Windows).
-#   bash scripts/build-firmware.sh [Debug|Release]     output: firmware/build/<preset>/firmware.elf
+#   bash scripts/build-firmware.sh [Debug|Release] [gateway|node] [node id]
+# Output: firmware/build/<preset>/firmware.elf for the gateway (the default), firmware/build/<preset>-node<id>/
+# firmware.elf for a node (node id 1 if not given). The role and the node id are passed at every run, so that a value
+# left in the CMake cache by an earlier build is never used.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 preset="${1:-Debug}"
+role="${2:-gateway}"
+node_id="${3:-1}"
+case "$role" in
+    gateway) build_dir="build/$preset" ;;
+    node) build_dir="build/$preset-node$node_id" ;;
+    *) echo "Unknown role '$role': use gateway or node." >&2; exit 1 ;;
+esac
+if ! [[ "$node_id" =~ ^[1-9][0-9]*$ ]] || (( node_id > 65535 )); then
+    echo "The node id must be 1 to 65535, not '$node_id'." >&2
+    exit 1
+fi
 
 # Git Bash on Windows: PATH entries must be POSIX paths (/c/...), not C:\...
 posix() { if command -v cygpath > /dev/null; then cygpath -u "$1"; else printf '%s\n' "$1"; fi; }
@@ -28,5 +42,6 @@ fi
 export PATH
 
 cd firmware
-cmake --preset "$preset"
-cmake --build --preset "$preset"
+cmake --preset "$preset" -B "$build_dir" -DFIRMWARE_ROLE="$role" -DNODE_ID="$node_id"
+cmake --build "$build_dir"
+echo "Built the $role firmware: firmware/$build_dir/firmware.elf"

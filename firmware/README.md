@@ -93,6 +93,69 @@ of `.venv` first on the `PATH`, so that the versions above are used even if othe
 (STM32CubeIDE, VS Code) build with the same CMake presets (`firmware/CMakePresets.json`); they have to be set to the
 same tools.
 
+## Flashing
+
+Every flash goes over SWD with an ST-LINK/V2 and STM32CubeProgrammer (D12); the board cannot be flashed over USB (see
+the end of this section). Tested with an ST-LINK/V2 clone with ST-LINK firmware V2J29S7; do not upgrade the firmware of
+a clone unless connecting fails.
+
+**Wiring.** Five female-female jumpers from the 20-pin JTAG/SWD header of the ST-LINK/V2 to the upper header row of
+the Wio-E5 mini (J1 in the Seeed schematic *Wio-E5 mini v1.0*). The 4-pin SWIM connector and its cable are for STM8
+and are not used.
+
+| ST-LINK/V2, 20-pin header | Wio-E5 mini | Note |
+|---|---|---|
+| pin 1, VAPP | 3V3 (J1-2) | the ST-LINK senses the target voltage here; it does not supply the board |
+| pin 7, SWDIO | SWDIO (J1-3) | PA13 |
+| pin 9, SWCLK | SWCLK (J1-4) | PA14 |
+| pin 15, NRST | RST (J1-5) | |
+| pin 20, GND | GND (J1-6) | |
+
+5V (J1-1) stays unconnected. On the ST-LINK header the odd pins 1–19 are in one row and the even pins 2–20 in the
+other. Find pin 1 from the mark on the header or the case; if there is none, use a multimeter: the even pins 4–20 are
+all GND and connected to each other, pin 2 is the one in that row that is not, and pin 1 is next to it. A header turned
+end to end puts the 3V3 of the board on GND.
+
+**Order.** First the USB-C cable of the board (the board is powered over USB, through its own 3.3 V regulator), then
+the ST-LINK. Before connecting, *Target voltage* in STM32CubeProgrammer must show about 3.3 V. Settings: SWD,
+950 kHz, connect under reset, hardware reset. `STM32_Programmer_CLI` is in the `bin` folder of STM32CubeProgrammer
+(on macOS `STM32CubeProgrammer.app/Contents/Resources/bin`).
+
+**Once per new board: remove the read protection.** The factory AT firmware of Seeed is read-protected (RDP level 1,
+option byte `0xBB`). Lowering it to level 0 (`0xAA`) erases the whole flash, and the factory firmware cannot be
+restored (Seeed). Read and record the option bytes first, and go on only if RDP is the only protection (`ESE` 0, no
+WRP or PCROP area). Never select `0xCC` (level 2): it locks the chip for good.
+
+```bash
+STM32_Programmer_CLI -c port=SWD mode=UR reset=HWrst freq=950 -ob displ      # read only
+STM32_Programmer_CLI -c port=SWD mode=UR reset=HWrst freq=950 -ob RDP=0xAA   # mass erase; factory firmware gone
+```
+
+**Flash.**
+
+```bash
+bash scripts/build-firmware.sh
+STM32_Programmer_CLI -c port=SWD mode=UR reset=HWrst freq=950 -w firmware/build/Debug/firmware.elf -v -rst
+```
+
+**Check.** The red LED (PB5) blinks, and at every start-up the board sends the start line of
+[docs/serial-protocol.md](../docs/serial-protocol.md), e.g. `# start role=gateway fw=f4ce197`, over its USB serial
+(CP2102N on USART1, PB6/PB7, 115200 8N1). Opening the serial port does not reset the board, so the start line comes
+only with a real reset: open the terminal or start the logger first, then press RST (or reset through the ST-LINK).
+
+**Which commit is flashed.** The start line, and with it `run.json`, carries the git commit of the firmware
+(`git describe --always --dirty --exclude=*`). Firmware for a measurement is built from a commit of the milestone
+branch or of `main`, never from a task branch: *Rebase and merge* gives the commits of a pull request new hashes, so
+the hash of a task-branch build is not in the history afterwards. A build ending in `-dirty` is never used for a
+measurement. Build a measurement firmware with `scripts/build-firmware.sh`: the hash is read when CMake configures,
+which the script does every time, while a build from an IDE or a plain `cmake --build` keeps the hash of the last
+configure.
+
+**No flashing over USB.** The system bootloader of the STM32WL uses USART1 on PA9/PA10 and USART2 on PA2/PA3, while
+the USB serial of the board is on PB6/PB7, and BOOT0 is not brought out of the module (Seeed). The BOOT button (PB13)
+served only the bootloader of the factory firmware, which is erased with the read protection. So every flash needs an
+ST-LINK.
+
 ## Host unit tests
 
 - Code in `lib/` uses only standard C (C11) and no HAL or register access, so that it builds both for the board and

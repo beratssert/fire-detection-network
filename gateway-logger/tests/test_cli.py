@@ -151,6 +151,18 @@ def test_warns_once_about_a_gateway_firmware_that_is_not_a_commit(capsys, tmp_pa
 
 def test_warns_about_a_configured_firmware_version_that_is_not_a_commit(capsys, tmp_path):
     result, _ = run_logger(
+        tmp_path, [HEARTBEAT], "--run-id", RUN_ID, "--site", "lab", "--firmware-version", "1a2b3c4-dirty"
+    )
+
+    assert result == 0
+    err = capsys.readouterr().err
+    assert err.count("warning: gateway firmware '1a2b3c4-dirty'") == 1
+    data = json.loads((tmp_path / RUN_ID / "run.json").read_text(encoding="utf-8"))
+    assert data["firmware_version"] == "1a2b3c4-dirty"
+
+
+def test_no_second_warning_when_the_start_line_repeats_the_configured_version(capsys, tmp_path):
+    result, _ = run_logger(
         tmp_path,
         [b"# start role=gateway fw=1a2b3c4-dirty\n"],
         "--run-id",

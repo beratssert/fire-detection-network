@@ -45,6 +45,12 @@ The numbers are written with integer arithmetic, so the firmware needs no floati
 
 New diagnostic lines may be added without a decision, as long as they start with `#`.
 
+The version in the start line is the output of `git describe --always --dirty --exclude=*` when the firmware was
+built: the abbreviated commit hash, followed by `-dirty` if the build had uncommitted changes, or `unknown` if git was
+not available (D16). Only a plain commit hash identifies the code on the board; the logger records the other two
+values unchanged and warns that the run is not for a measurement
+([firmware/README.md](../firmware/README.md#flashing), *Which commit is flashed*).
+
 ## Errors
 
 - A frame with a correct radio CRC is always sent as a frame line, whatever its length or content. The logger decides

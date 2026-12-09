@@ -131,6 +131,48 @@ def test_warns_and_records_gateway_firmware_when_configured_version_differs(caps
     assert data["firmware_version"] == "reported"
 
 
+@pytest.mark.parametrize(
+    ("version", "words"),
+    [("1a2b3c4-dirty", ("'1a2b3c4-dirty'", "uncommitted changes")), ("unknown", ("'unknown'", "without git"))],
+)
+def test_warns_once_about_a_gateway_firmware_that_is_not_a_commit(capsys, tmp_path, version, words):
+    start = f"# start role=gateway fw={version}\n".encode()
+    result, _ = run_logger(tmp_path, [start, HEARTBEAT, start], "--run-id", RUN_ID, "--site", "lab")
+
+    assert result == 0
+    err = capsys.readouterr().err
+    warnings = [line for line in err.splitlines() if line.startswith("warning: gateway firmware")]
+    assert len(warnings) == 1
+    for word in (*words, "not for a measurement"):
+        assert word in warnings[0]
+    data = json.loads((tmp_path / RUN_ID / "run.json").read_text(encoding="utf-8"))
+    assert data["firmware_version"] == version
+
+
+def test_warns_about_a_configured_firmware_version_that_is_not_a_commit(capsys, tmp_path):
+    result, _ = run_logger(
+        tmp_path,
+        [b"# start role=gateway fw=1a2b3c4-dirty\n"],
+        "--run-id",
+        RUN_ID,
+        "--site",
+        "lab",
+        "--firmware-version",
+        "1a2b3c4-dirty",
+    )
+
+    assert result == 0
+    err = capsys.readouterr().err
+    assert err.count("warning: gateway firmware '1a2b3c4-dirty'") == 1
+
+
+def test_no_warning_for_a_gateway_firmware_built_from_a_commit(capsys, tmp_path):
+    result, _ = run_logger(tmp_path, [b"# start role=gateway fw=1a2b3c4\n"], "--run-id", RUN_ID, "--site", "lab")
+
+    assert result == 0
+    assert "warning" not in capsys.readouterr().err
+
+
 def test_refuses_to_start_without_a_site_or_run_id(tmp_path):
     stop = Event()
     port = FakePort([], stop)

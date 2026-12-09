@@ -82,6 +82,24 @@ need them, with the Seeed schematic as the source.
   everything else is overwritten when the code is generated again.
 - Code that does not touch the hardware goes to `lib/`, not to `Core/`.
 
+## Board
+
+Seeed Wio-E5 mini (marked v1.1; the pins used here match the schematic v1.0), with the Wio-E5 (LoRa-E5-HF) module and
+its STM32WLE5JC. Sources: the [Seeed wiki](https://wiki.seeedstudio.com/LoRa_E5_mini/) and the schematic
+[*Wio-E5 mini v1.0*](https://files.seeedstudio.com/products/113990939/LoRa-E5%20mini%20v1.0.pdf) (connector J1 is the
+2×12 pin header). The radio pins (TCXO, RF switch) are added with the radio code (#18).
+
+| Function | MCU | Board | Note |
+|---|---|---|---|
+| SWD | PA13 SWDIO, PA14 SWCLK, NRST | J1-3, J1-4, J1-5 | see *Flashing* |
+| USB serial | USART1: PB6 TX, PB7 RX | USB-C, CP2102N | 115200 8N1; opening the port does not reset the board |
+| red LED (D6) | PB5 | | on when PB5 is low |
+| BOOT button (K3) | PB13 | J1-10 | low when pressed; was used only by the factory firmware |
+| RESET button (K2) | NRST | J1-5 | |
+| power | | USB-C 5 V → AP2112K-3.3 → 3V3 | J1-1 is USB 5 V, J1-2 the 3.3 V of the board |
+
+On macOS the USB serial appears as `/dev/cu.usbserial-…` without an extra driver.
+
 ## Build for the board
 
 ```bash
@@ -116,10 +134,15 @@ other. Find pin 1 from the mark on the header or the case; if there is none, use
 all GND and connected to each other, pin 2 is the one in that row that is not, and pin 1 is next to it. A header turned
 end to end puts the 3V3 of the board on GND.
 
-**Order.** First the USB-C cable of the board (the board is powered over USB, through its own 3.3 V regulator), then
-the ST-LINK. Before connecting, *Target voltage* in STM32CubeProgrammer must show about 3.3 V. Settings: SWD,
-950 kHz, connect under reset, hardware reset. `STM32_Programmer_CLI` is in the `bin` folder of STM32CubeProgrammer
-(on macOS `STM32CubeProgrammer.app/Contents/Resources/bin`).
+**Order.** First the USB-C cable of the board (the board is powered over USB, through its own 3.3 V regulator), then the
+ST-LINK. Before connecting, *Target voltage* in STM32CubeProgrammer must show about 3.3 V. Settings: SWD, 950 kHz (480
+kHz if transfers fail), connect under reset, hardware reset. `STM32_Programmer_CLI` is in the `bin` folder of
+STM32CubeProgrammer (on macOS `STM32CubeProgrammer.app/Contents/Resources/bin`).
+
+**Unplugging.** In the reverse order: first the ST-LINK, then the board. The ST-LINK drives SWDIO, SWCLK and NRST;
+with the board unpowered these lines could feed the chip through its pins, and a clone may not switch them off as the
+original does. Move only the jumpers on the board side, holding them by the housing. While the ST-LINK is unplugged,
+do not leave its RST jumper on the board: an unpowered ST-LINK holds NRST low, so the board stays in reset.
 
 **Once per new board: remove the read protection.** The factory AT firmware of Seeed is read-protected (RDP level 1,
 option byte `0xBB`). Lowering it to level 0 (`0xAA`) erases the whole flash, and the factory firmware cannot be
@@ -150,6 +173,22 @@ the hash of a task-branch build is not in the history afterwards. A build ending
 measurement. Build a measurement firmware with `scripts/build-firmware.sh`: the hash is read when CMake configures,
 which the script does every time, while a build from an IDE or a plain `cmake --build` keeps the hash of the last
 configure.
+
+**When something goes wrong.** Seen while flashing our four boards:
+
+- *The board does not answer over USB* while the ST-LINK is unplugged but its jumpers are on the board: NRST is held
+  low (see *Unplugging*); take the RST jumper off or plug the ST-LINK in.
+- `Unable to get core ID` (`DEV_CONNECT_ERR`, `DEV_TARGET_CMD_ERR`) with a target voltage of about 3.3 V: the ST-LINK
+  does not reach the chip; reseating the RST, SWDIO and SWCLK jumpers fixed it.
+- `Expected value for Option Byte "rdp": 0xAA, found: 0xFF` after `-ob RDP=0xAA`: the mass erase may still have
+  worked. Unplug the ST-LINK and the board, plug them in again and read the option bytes: RDP `0xAA` and a flash that
+  reads `0xFFFFFFFF` mean it did. A following `failed to erase memory` went away after the same power cycle and
+  flashing with `-e all -w … -v`.
+- `DEV_USB_COMM_ERR`, or "no ST-LINK" after *refresh* in the GUI: with the ST-LINK on a USB hub (here inside a USB-C
+  display adapter), STM32CubeProgrammer reported this from time to time, and one verification failed. Unplugging the
+  ST-LINK for a few seconds and flashing again at 480 kHz helped; the CLI worked when the refresh of the GUI did not.
+- A failed verification is never accepted: erase and flash again. For an independent check, read the flash back
+  (`-u 0x08000000 <size> dump.bin`) and compare it with `arm-none-eabi-objcopy -O binary firmware.elf firmware.bin`.
 
 **No flashing over USB.** The system bootloader of the STM32WL uses USART1 on PA9/PA10 and USART2 on PA2/PA3, while
 the USB serial of the board is on PB6/PB7, and BOOT0 is not brought out of the module (Seeed). The BOOT button (PB13)

@@ -16,7 +16,7 @@
 
 typedef enum {
     SUBGHZ_RADIO_OK = 0,
-    SUBGHZ_RADIO_ERROR,   /* a SUBGHZ SPI command failed or an argument was invalid */
+    SUBGHZ_RADIO_ERROR,   /* a SUBGHZ SPI command failed or an argument was invalid; the radio no longer answers */
     SUBGHZ_RADIO_TIMEOUT, /* no TxDone within the time limit */
 } subghz_radio_status_t;
 
@@ -31,7 +31,7 @@ typedef enum {
     SUBGHZ_RX_NONE = 0,  /* nothing received since the last call */
     SUBGHZ_RX_FRAME,     /* a frame with a correct radio CRC */
     SUBGHZ_RX_CRC_ERROR, /* a frame with a wrong radio CRC; only RSSI and SNR are valid */
-    SUBGHZ_RX_ERROR,     /* a SUBGHZ SPI command failed */
+    SUBGHZ_RX_ERROR,     /* a SUBGHZ SPI command failed: the radio no longer answers until the next start-up */
 } subghz_rx_result_t;
 
 /* Switches the RF switch to receive and starts continuous reception; the radio stays in RX after every frame. */

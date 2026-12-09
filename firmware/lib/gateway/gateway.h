@@ -59,6 +59,12 @@ size_t gateway_line_start(char *buf, size_t buf_size, const char *fw_version);
 /* Diagnostic line "# crc_error rssi=<rssi> snr=<snr>\n" for a frame received with a wrong CRC. */
 size_t gateway_line_crc_error(char *buf, size_t buf_size, int16_t rssi_half_db, int8_t snr_quarter_db);
 
+/*
+ * Diagnostic line "# radio_error\n": the radio could not be set up or stopped answering. The gateway sends it once and
+ * receives nothing more until the next start-up.
+ */
+size_t gateway_line_radio_error(char *buf, size_t buf_size);
+
 /* Diagnostic line "# overflow dropped=<dropped>\n" after lines were dropped because the transmit buffer was full. */
 size_t gateway_line_overflow(char *buf, size_t buf_size, uint32_t dropped);
 

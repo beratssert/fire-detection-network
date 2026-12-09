@@ -187,6 +187,14 @@ size_t gateway_line_crc_error(char *buf, size_t buf_size, int16_t rssi_half_db, 
     return finish(&w);
 }
 
+size_t gateway_line_radio_error(char *buf, size_t buf_size)
+{
+    line_writer_t w = writer_init(buf, buf_size);
+
+    put_str(&w, "# radio_error");
+    return finish(&w);
+}
+
 size_t gateway_line_overflow(char *buf, size_t buf_size, uint32_t dropped)
 {
     line_writer_t w = writer_init(buf, buf_size);

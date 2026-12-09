@@ -85,6 +85,18 @@ static void MX_USART1_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+/*
+ * Sends the first len characters of serial_line over USB serial. snprintf returns the length the line would have had,
+ * so a line that did not fit (len >= sizeof serial_line) is not sent; neither is an empty one.
+ */
+static void send_serial_line(int len)
+{
+  if ((len > 0) && ((size_t)len < sizeof serial_line))
+  {
+    (void)HAL_UART_Transmit(&huart1, (const uint8_t *)serial_line, (uint16_t)len, UART_TX_TIMEOUT_MS);
+  }
+}
+
 
 /* USER CODE END 0 */
 
@@ -126,10 +138,7 @@ int main(void)
   subghz_radio_status_t radio_status = subghz_radio_init(&hsubghz, &radio_params, (uint8_t)FRAME_LEN_NO_TAG);
   int diag_len = snprintf(serial_line, sizeof serial_line, "# start role=node id=%u fw=%s radio=%s\n", (unsigned int)NODE_ID,
                           FIRMWARE_VERSION, (radio_status == SUBGHZ_RADIO_OK) ? "ok" : "error");
-  if (diag_len > 0)
-  {
-    (void)HAL_UART_Transmit(&huart1, (const uint8_t *)serial_line, (uint16_t)diag_len, UART_TX_TIMEOUT_MS);
-  }
+  send_serial_line(diag_len);
   node_config_t node_config = node_config_default((uint16_t)NODE_ID);
   static node_t node;
   bool node_ok = node_init(&node, &node_config);
@@ -147,10 +156,11 @@ int main(void)
   }
   static uint8_t rx_frame[GATEWAY_FRAME_MAX];
   /* Start line "# start role=gateway fw=<hash>" over USB serial (USART1, 115200 8N1). */
-  size_t line_len = gateway_line_start(serial_line, sizeof serial_line, FIRMWARE_VERSION);
-  if (line_len > 0U)
+  send_serial_line((int)gateway_line_start(serial_line, sizeof serial_line, FIRMWARE_VERSION));
+  /* A radio that could not be set up is reported once, after the start line; the gateway then receives nothing. */
+  if (radio_status != SUBGHZ_RADIO_OK)
   {
-    (void)HAL_UART_Transmit(&huart1, (const uint8_t *)serial_line, (uint16_t)line_len, UART_TX_TIMEOUT_MS);
+    send_serial_line((int)gateway_line_radio_error(serial_line, sizeof serial_line));
   }
 #endif
   uint32_t next_led_ms = HAL_GetTick();
@@ -185,10 +195,7 @@ int main(void)
           diag_len = snprintf(serial_line, sizeof serial_line, "# tx counter=%lu type=%s flags=0x%02x status=%s\n",
                               (unsigned long)counter, (frames[i][8] == FRAME_MSG_ALARM) ? "alarm" : "heartbeat",
                               (unsigned int)frames[i][9], tx_names[tx]);
-          if (diag_len > 0)
-          {
-            (void)HAL_UART_Transmit(&huart1, (const uint8_t *)serial_line, (uint16_t)diag_len, UART_TX_TIMEOUT_MS);
-          }
+          send_serial_line(diag_len);
           (void)irq;
         }
       }
@@ -202,7 +209,16 @@ int main(void)
       subghz_rx_result_t rx = subghz_radio_poll_rx(&hsubghz, rx_frame, (uint8_t)sizeof rx_frame, &rx_len, &rssi_pkt,
                                                    &snr_pkt);
       size_t out_len = 0U;
-      if (rx == SUBGHZ_RX_FRAME)
+      if (rx == SUBGHZ_RX_ERROR)
+      {
+        /*
+         * The radio stopped answering (the HAL keeps its error until HAL_SUBGHZ_Init()): report it once and stop
+         * polling, so that a run shows a radio failure instead of lost frames. No automatic recovery in M1.
+         */
+        radio_status = SUBGHZ_RADIO_ERROR;
+        out_len = gateway_line_radio_error(serial_line, sizeof serial_line);
+      }
+      else if (rx == SUBGHZ_RX_FRAME)
       {
         out_len = gateway_line_frame(serial_line, sizeof serial_line, radio_rssi_half_db(rssi_pkt),
                                      radio_snr_quarter_db(snr_pkt), GATEWAY_AUTH_NONE, rx_frame, rx_len);
@@ -212,10 +228,7 @@ int main(void)
         out_len = gateway_line_crc_error(serial_line, sizeof serial_line, radio_rssi_half_db(rssi_pkt),
                                          radio_snr_quarter_db(snr_pkt));
       }
-      if (out_len > 0U)
-      {
-        (void)HAL_UART_Transmit(&huart1, (const uint8_t *)serial_line, (uint16_t)out_len, UART_TX_TIMEOUT_MS);
-      }
+      send_serial_line((int)out_len);
     }
 #endif
     /* Red LED: blinks while the firmware runs. */

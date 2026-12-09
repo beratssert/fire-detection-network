@@ -54,13 +54,18 @@ static bool write_reg(SUBGHZ_HandleTypeDef *h, uint16_t addr, uint8_t value)
     return HAL_SUBGHZ_WriteRegister(h, addr, value) == HAL_OK;
 }
 
-static uint16_t get_irq_status(SUBGHZ_HandleTypeDef *h)
+/*
+ * Reads the IRQ status into *irq_status. Returns false if the command failed: after a time-out the HAL keeps
+ * ErrorCode set until HAL_SUBGHZ_Init(), so every later command fails too and the radio no longer answers.
+ */
+static bool get_irq_status(SUBGHZ_HandleTypeDef *h, uint16_t *irq_status)
 {
     uint8_t irq[2] = {0U, 0U};
     if (HAL_SUBGHZ_ExecGetCmd(h, (SUBGHZ_RadioGetCmd_t)CMD_GET_IRQ_STATUS, irq, 2U) != HAL_OK) {
-        return 0U;
+        return false;
     }
-    return (uint16_t)(((uint16_t)irq[0] << 8) | irq[1]);
+    *irq_status = (uint16_t)(((uint16_t)irq[0] << 8) | irq[1]);
+    return true;
 }
 
 static bool clear_irq_status(SUBGHZ_HandleTypeDef *h)
@@ -146,15 +151,19 @@ subghz_radio_status_t subghz_radio_transmit(SUBGHZ_HandleTypeDef *hsubghz, const
     } else {
         uint32_t start = HAL_GetTick();
         while ((HAL_GetTick() - start) < timeout_ms) {
-            irq = get_irq_status(hsubghz);
+            if (!get_irq_status(hsubghz, &irq)) {
+                status = SUBGHZ_RADIO_ERROR;
+                break;
+            }
             if ((irq & (IRQ_TX_DONE | IRQ_TIMEOUT)) != 0U) {
                 status = ((irq & IRQ_TX_DONE) != 0U) ? SUBGHZ_RADIO_OK : SUBGHZ_RADIO_TIMEOUT;
                 break;
             }
         }
     }
-    rf_switch_off();
+    /* Standby first, so that the PA is off before the RF switch opens, also after a time-out during TX. */
     (void)set_cmd(hsubghz, CMD_SET_STANDBY, standby, 1U);
+    rf_switch_off();
     (void)clear_irq_status(hsubghz);
     if (irq_status != NULL) {
         *irq_status = irq;
@@ -178,7 +187,10 @@ subghz_rx_result_t subghz_radio_poll_rx(SUBGHZ_HandleTypeDef *hsubghz, uint8_t *
     if (hsubghz == NULL || buf == NULL || len == NULL || rssi_pkt == NULL || snr_pkt == NULL) {
         return SUBGHZ_RX_ERROR;
     }
-    uint16_t irq = get_irq_status(hsubghz);
+    uint16_t irq = 0U;
+    if (!get_irq_status(hsubghz, &irq)) {
+        return SUBGHZ_RX_ERROR;
+    }
     if ((irq & (IRQ_RX_DONE | IRQ_HEADER_ERR)) == 0U) {
         return SUBGHZ_RX_NONE;
     }

@@ -56,9 +56,24 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     lib
 )
 
+# Version of the firmware for the start line (docs/serial-protocol.md): the git commit hash, "-dirty" with
+# uncommitted changes, never a tag name. Read when CMake configures; scripts/build-firmware.sh configures every time.
+execute_process(
+    COMMAND git describe --always --dirty --exclude=*
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    OUTPUT_VARIABLE FIRMWARE_VERSION
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+)
+if(NOT FIRMWARE_VERSION)
+    set(FIRMWARE_VERSION unknown)
+endif()
+message(STATUS "Firmware version: ${FIRMWARE_VERSION}")
+
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+    FIRMWARE_VERSION="${FIRMWARE_VERSION}"
 )
 
 # Remove wrong libob.a library dependency when using cpp files

@@ -97,6 +97,22 @@ static void send_serial_line(int len)
   }
 }
 
+#if FIRMWARE_ROLE_NODE
+/*
+ * Simulated readings of the bench node: the five samples of sensor_sim_init_default() (lib/sensors) and one more
+ * normal sample. With five samples the gas resistance, taken every NODE_GAS_INTERVAL_S = 5 steps, would always come
+ * from the first, normal sample; with six it comes from each sample in turn, so the gas alarm is sent too (30-minute
+ * cycle).
+ */
+static const sensor_reading_t node_bench_samples[] = {
+    {.temperature_c_x100 = 2740, .humidity_rh_x100 = 4500U, .gas_resistance_ohm = 100000U, .battery_mv = 3300U},
+    {.temperature_c_x100 = 2741, .humidity_rh_x100 = 4490U, .gas_resistance_ohm = 12000U, .battery_mv = 3298U},
+    {.temperature_c_x100 = 6000, .humidity_rh_x100 = 3500U, .gas_resistance_ohm = 95000U, .battery_mv = 3295U},
+    {.temperature_c_x100 = 3800, .humidity_rh_x100 = 1500U, .gas_resistance_ohm = 90000U, .battery_mv = 3292U},
+    {.temperature_c_x100 = 6500, .humidity_rh_x100 = 1200U, .gas_resistance_ohm = 8000U, .battery_mv = 3290U},
+    {.temperature_c_x100 = 2740, .humidity_rh_x100 = 4500U, .gas_resistance_ohm = 100000U, .battery_mv = 3300U},
+};
+#endif
 
 /* USER CODE END 0 */
 
@@ -143,7 +159,7 @@ int main(void)
   static node_t node;
   bool node_ok = node_init(&node, &node_config);
   static sensor_sim_t sensor_sim;
-  sensor_sim_init_default(&sensor_sim);
+  (void)sensor_sim_init(&sensor_sim, node_bench_samples, sizeof node_bench_samples / sizeof node_bench_samples[0]);
   sensor_source_t sensor_source = sensor_sim_as_source(&sensor_sim);
   uint32_t next_sample_ms = HAL_GetTick();
 #else

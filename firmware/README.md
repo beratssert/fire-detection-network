@@ -340,10 +340,14 @@ node only waits for one TxDone, and the gateway has nothing else to do between f
   stops polling; the same line follows the start line if the radio cannot be set up. A run then shows a radio failure,
   not lost frames. The radio is not restarted automatically in M1: reset the board.
 
-**Node (M1).** Every `NODE_SAMPLE_INTERVAL_S` the firmware reads the simulated sensor source of `lib/sensors/`
-(`sensor_sim_init_default()`: one sample per step, cycling through normal, gas drop, high temperature, low humidity and
-fire plume), calls `node_step()` with the seconds since start-up (SysTick; it wraps after 49 days, enough for M1) and
-sends the returned frames at once. On its own USB serial it writes bench diagnostics, which the logger does not read:
+**Node (M1).** Every `NODE_SAMPLE_INTERVAL_S` the firmware reads a simulated sensor source of `lib/sensors/`: one sample
+per step, cycling through the five samples of `sensor_sim_init_default()` (normal, gas drop, high temperature, low
+humidity, fire plume) and one more normal sample. With only five, the gas value, taken every fifth step, would always
+come from the normal sample; with six the gas alarm is sent too. The node then sends, after the start-up heartbeat,
+alarms with flags `0x01` at +2 min and `0x03` at +4 min, the first gas alarm (`0x07`) at +10 min, and repeats a
+30-minute pattern (host simulation with `lib/node/`). It calls `node_step()` with the seconds since start-up (SysTick;
+it wraps after 49 days, enough for M1) and sends the returned frames at once. On its own USB serial it writes bench
+diagnostics, which the logger does not read:
 
 ```
 # start role=node id=1 fw=<hash> radio=ok

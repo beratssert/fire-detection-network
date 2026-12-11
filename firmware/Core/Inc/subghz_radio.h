@@ -53,4 +53,7 @@ subghz_rx_result_t subghz_radio_poll_rx(SUBGHZ_HandleTypeDef *hsubghz, uint8_t *
 subghz_radio_status_t subghz_radio_transmit(SUBGHZ_HandleTypeDef *hsubghz, const uint8_t *buf, uint8_t len,
                                             uint32_t timeout_ms, uint16_t *irq_status);
 
+/* Airtime check (#21): processor cycles from Set_Tx to TxDone of the last successful subghz_radio_transmit(). */
+extern uint32_t subghz_radio_tx_cycles;
+
 #endif /* SUBGHZ_RADIO_H */

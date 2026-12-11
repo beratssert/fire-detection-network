@@ -126,6 +126,8 @@ subghz_radio_status_t subghz_radio_init(SUBGHZ_HandleTypeDef *hsubghz, const lor
     return ok ? SUBGHZ_RADIO_OK : SUBGHZ_RADIO_ERROR;
 }
 
+uint32_t subghz_radio_tx_cycles = 0U;
+
 subghz_radio_status_t subghz_radio_transmit(SUBGHZ_HandleTypeDef *hsubghz, const uint8_t *buf, uint8_t len,
                                             uint32_t timeout_ms, uint16_t *irq_status)
 {
@@ -146,6 +148,7 @@ subghz_radio_status_t subghz_radio_transmit(SUBGHZ_HandleTypeDef *hsubghz, const
 
     rf_switch_tx();
     subghz_radio_status_t status = SUBGHZ_RADIO_TIMEOUT;
+    uint32_t start_cycles = DWT->CYCCNT;
     if (!set_cmd(hsubghz, CMD_SET_TX, no_radio_timeout, 3U)) {
         status = SUBGHZ_RADIO_ERROR;
     } else {
@@ -156,6 +159,7 @@ subghz_radio_status_t subghz_radio_transmit(SUBGHZ_HandleTypeDef *hsubghz, const
                 break;
             }
             if ((irq & (IRQ_TX_DONE | IRQ_TIMEOUT)) != 0U) {
+                subghz_radio_tx_cycles = DWT->CYCCNT - start_cycles;
                 status = ((irq & IRQ_TX_DONE) != 0U) ? SUBGHZ_RADIO_OK : SUBGHZ_RADIO_TIMEOUT;
                 break;
             }

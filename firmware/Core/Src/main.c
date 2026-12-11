@@ -21,11 +21,12 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdio.h>
+#include "airtime/airtime.h"
 #include "gateway/gateway.h"
 #include "radio/radio.h"
 #include "subghz_radio.h"
 #if FIRMWARE_ROLE_NODE
-#include <stdio.h>
 #include "node/node.h"
 #include "sensors/sensors.h"
 #endif
@@ -114,6 +115,73 @@ static const sensor_reading_t node_bench_samples[] = {
 };
 #endif
 
+/*
+ * Airtime check (#21), not for merging: sends AIRTIME_CHECK_FRAMES frames of each length, alternating, and prints the
+ * time from Set_Tx to TxDone of each one. The start-up of the radio is in every time, so the result is the difference
+ * of the two means. Runs once per start-up.
+ */
+#define AIRTIME_CHECK_FRAMES 20U
+#define AIRTIME_CHECK_PAUSE_MS 1000U
+#define AIRTIME_CHECK_TX_TIMEOUT_MS 1000U
+
+static void airtime_check(void)
+{
+  static const uint8_t lengths[2] = {20U, 60U};
+  static const uint8_t payload[60] = {0U};
+  lora_params_t params = lora_params_d13();
+  uint32_t sum_cycles[2] = {0U, 0U};
+  uint32_t cycles_per_us = SystemCoreClock / 1000000U;
+  bool ok = true;
+
+  /* Cycle counter of the processor. */
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->CYCCNT = 0U;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+
+  HAL_Delay(3000U); /* time to open the serial port */
+  send_serial_line(snprintf(serial_line, sizeof serial_line, "# start airtime-check fw=%s clock_hz=%lu\n",
+                            FIRMWARE_VERSION, (unsigned long)SystemCoreClock));
+  for (uint32_t i = 0U; ok && (i < AIRTIME_CHECK_FRAMES); i++)
+  {
+    for (uint32_t k = 0U; ok && (k < 2U); k++)
+    {
+      HAL_Delay(AIRTIME_CHECK_PAUSE_MS);
+      ok = (subghz_radio_init(&hsubghz, &params, lengths[k]) == SUBGHZ_RADIO_OK) &&
+           (subghz_radio_transmit(&hsubghz, payload, lengths[k], AIRTIME_CHECK_TX_TIMEOUT_MS, NULL) == SUBGHZ_RADIO_OK);
+      if (ok)
+      {
+        sum_cycles[k] += subghz_radio_tx_cycles;
+        send_serial_line(snprintf(serial_line, sizeof serial_line, "n=%lu len=%u cycles=%lu us=%lu\n",
+                                  (unsigned long)(i + 1U), (unsigned int)lengths[k],
+                                  (unsigned long)subghz_radio_tx_cycles,
+                                  (unsigned long)(subghz_radio_tx_cycles / cycles_per_us)));
+      }
+    }
+  }
+  if (ok)
+  {
+    uint32_t mean_us[2];
+    for (uint32_t k = 0U; k < 2U; k++)
+    {
+      mean_us[k] = sum_cycles[k] / (AIRTIME_CHECK_FRAMES * cycles_per_us);
+    }
+    send_serial_line(snprintf(serial_line, sizeof serial_line,
+                              "# result mean20_us=%lu mean60_us=%lu difference_us=%lu calculated_us=%lu\n",
+                              (unsigned long)mean_us[0], (unsigned long)mean_us[1],
+                              (unsigned long)(mean_us[1] - mean_us[0]),
+                              (unsigned long)(airtime_us(&params, lengths[1]) - airtime_us(&params, lengths[0]))));
+  }
+  else
+  {
+    send_serial_line(snprintf(serial_line, sizeof serial_line, "# error radio, no result\n"));
+  }
+  while (1)
+  {
+    HAL_GPIO_TogglePin(LED_RED_GPIO_Port, LED_RED_Pin); /* finished */
+    HAL_Delay(100U);
+  }
+}
+
 /* USER CODE END 0 */
 
 /**
@@ -148,6 +216,7 @@ int main(void)
   MX_SUBGHZ_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
+  airtime_check(); /* #21: does not return */
 #if FIRMWARE_ROLE_NODE
   /* Node (#18): the node loop of lib/node with the simulated sensor source of lib/sensors, sending over the radio. */
   lora_params_t radio_params = lora_params_d13();

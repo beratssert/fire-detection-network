@@ -1,0 +1,16 @@
+{
+  "run_id": "20261211T1803Z_campus_01",
+  "start_utc": "2026-12-11T18:03:34Z",
+  "end_utc": "2026-12-11T18:03:39Z",
+  "site": "campus",
+  "placement": "ground",
+  "spreading_factor": 7,
+  "bandwidth_khz": 125,
+  "coding_rate": "4/5",
+  "tx_power_dbm": 14,
+  "distance_m": null,
+  "topology": "1 -> 0",
+  "firmware_version": null,
+  "logger_version": "f0ce83f",
+  "notes": null
+}

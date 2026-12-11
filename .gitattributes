@@ -6,6 +6,7 @@
 # Frozen archive and raw measurement data: never convert line endings
 poster/** -text
 data/** -text
+tests/acceptance/*/runs/** -text
 
 *.png binary
 *.pdf binary

@@ -1,0 +1,2 @@
+frame_id,run_id,node_id,rx_time,epoch,counter,msg_type,alarm_flags,hop_count,temperature,humidity,gas_resistance,battery_voltage,rssi,snr,tag_ok,reject_reason,raw_frame
+1,20261211T1804Z_lab_01,1,2026-12-11T18:04:14.758Z,1,0,1,2,1,38.00,15.00,90000,3.292,-80.0,8.00,,,01000101000000000102d80edc05905f0100dc0c

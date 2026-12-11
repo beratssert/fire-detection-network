@@ -1,0 +1,16 @@
+{
+  "run_id": "20261211T1739Z_lab_01",
+  "start_utc": "2026-12-11T17:39:54Z",
+  "end_utc": "2026-12-11T17:43:23Z",
+  "site": "lab",
+  "placement": "ground",
+  "spreading_factor": 7,
+  "bandwidth_khz": 125,
+  "coding_rate": "4/5",
+  "tx_power_dbm": 14,
+  "distance_m": null,
+  "topology": "1 -> 0",
+  "firmware_version": null,
+  "logger_version": "f0ce83f",
+  "notes": null
+}

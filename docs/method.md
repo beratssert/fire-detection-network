@@ -23,11 +23,12 @@ slot plus the airtime of the frame; the measurements will be compared with this 
 
 ## Security layer
 
-Each frame consists of a 7-byte header (node ID, epoch byte, counter), 12 bytes of data and an 8-byte authentication
-tag. Node keys are derived from a master key with the node ID (Zhu et al., 2006); frames are protected with AES-256 in
-CCM mode (Dworkin, 2004), and the nonce is generated from the counter, the epoch and the node ID. The gateway applies a
-counter window against replay attacks, and the epoch is written to non-volatile memory at every start-up. If the
-hardware AES unit does not support CCM, a software library is used and the AES cost is reported separately.
+Each frame consists of an 8-byte header (node ID, hop count, epoch byte, counter), 12 bytes of data and an 8-byte
+authentication tag ([frame format](frame-format.md)). Node keys are derived from a master key with the node ID (Zhu
+et al., 2006); frames are protected with AES-256 in CCM mode (Dworkin, 2004), and the nonce is generated from the
+counter, the epoch and the node ID. The gateway applies a counter window against replay attacks, and the epoch is
+written to non-volatile memory at every start-up. If the hardware AES unit does not support CCM, a software library is
+used and the AES cost is reported separately.
 
 ## Variables
 

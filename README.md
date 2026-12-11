@@ -45,7 +45,8 @@ Hypotheses:
 1. The path-loss exponent under tree cover is clearly higher than in open terrain.
 2. The clock drift is large enough to require a guard time in synchronous listen slots.
 3. An 8-byte authentication tag increases the airtime of an alarm frame from about 51.5 ms to 66.8 ms, but the duty-cycle
-   limit is still respected.
+   limit is still respected. (51.5 ms was calculated before the hop count byte was added; with it, the frame without the
+   tag takes 56.6 ms, see the [frame format](docs/frame-format.md#airtime).)
 
 Details: [docs/project.md](docs/project.md).
 
@@ -78,10 +79,11 @@ Success criteria for each objective: [docs/project.md](docs/project.md#aim-and-o
 - Each node operates in the 868.0–868.6 MHz band within the 25 mW e.r.p. limit of this band (about 14 dBm transmitter
   output, taking the antenna gain into account) and transmits at most 36 s in any one-hour observation window
   (1 % duty cycle).
-- Every frame consists of a 7-byte header (node ID, epoch byte, counter), 12 bytes of data and an 8-byte authentication
-  tag. Node keys are derived from a master key with the node ID; frames are protected with AES-256 in CCM mode; the
-  nonce is built from the counter, the epoch and the node ID. The gateway applies a counter window against replay, and
-  the epoch is written to non-volatile memory at every start-up.
+- Every frame consists of an 8-byte header (node ID, hop count, epoch byte, counter), 12 bytes of data and an 8-byte
+  authentication tag (from M3; [frame format](docs/frame-format.md)). Node keys are derived from a master key with the
+  node ID; frames are protected with AES-256 in CCM mode; the nonce is built from the counter, the epoch and the node ID.
+  The gateway applies a counter window against replay, and the epoch is written to non-volatile memory at every
+  start-up.
 - The gateway is connected to a laptop over USB; for every received frame the time stamp, source, hop count, RSSI, SNR
   and authentication result are written to a file.
 

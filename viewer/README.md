@@ -22,6 +22,9 @@ or locking them.
 
 ## Starting the viewer
 
+`pip` and `streamlit` below are those of `.venv` (created by `scripts/setup.sh`); activate it first in every new
+terminal, from the repository root: `source .venv/bin/activate` (Git Bash on Windows: `source .venv/Scripts/activate`).
+
 Install the viewer dependencies once:
 
 ```bash
@@ -31,11 +34,12 @@ pip install -r viewer/requirements.txt
 Start the page from the repository root:
 
 ```bash
-streamlit run viewer/app.py --theme.base light
+streamlit run viewer/app.py --theme.base light --server.address localhost
 ```
 
 `--theme.base light` forces Streamlit's light theme, which is easier to read on a projector in a lit room than a dark
-background.
+background. `--server.address localhost` keeps the page on this computer; without it, Streamlit also serves it to
+every device on the same network.
 
 By default the sidebar opens `data/runs/` if it contains at least one run, and otherwise falls back to the committed
 demo run in `viewer/demo_runs/20261205T1430Z_lab_01/`. You can point the **Runs folder** input at any folder of logger

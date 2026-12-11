@@ -11,6 +11,9 @@ See [data-model.md](../docs/data-model.md), [serial-protocol.md](../docs/serial-
 
 ## Usage
 
+`python` below is the Python of `.venv`, which `scripts/setup.sh` creates and fills; activate it first in every new
+terminal, from the repository root: `source .venv/bin/activate` (Git Bash on Windows: `source .venv/Scripts/activate`).
+
 Run it from this folder, or put `gateway-logger/` on `PYTHONPATH`:
 
 ```bash

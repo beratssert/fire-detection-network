@@ -160,12 +160,12 @@ bash scripts/setup.sh   # once per clone, in Git Bash on Windows (see management
 
 ## Team
 
-Hanifi Berat Sert, Halit Dündar, Ali Fuat Akyemiş, Yusuf Şamil Üzüm — all members share responsibility equally.
+Hanifi Berat Sert, Halit Dündar, Yusuf Şamil Üzüm — all members share responsibility equally.
 Supervisor: Asst. Prof. Dr. Murat Ak.
 
 ## License
 
-- Code: [MIT License](LICENSE).
+- Code: [MIT License](LICENSE), copyright of the contributors to this repository.
 - Data, results, figures, the poster and the documentation:
   [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE-CC-BY-4.0.txt).
 

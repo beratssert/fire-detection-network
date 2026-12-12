@@ -157,7 +157,8 @@ bash scripts/setup.sh   # once per clone, in Git Bash on Windows (see management
 - Keys and secrets: read [`docs/key-management.md`](docs/key-management.md) before working with keys.
 - AI coding agents: rules in [`AGENTS.md`](AGENTS.md).
 - Security issues: see [`SECURITY.md`](SECURITY.md).
-- Firmware: STM32CubeIDE with the STM32CubeWL package; flashing over the ST-LINK/V2. See [`firmware/`](firmware/).
+- Firmware: a CMake project with the STM32CubeWL package, built with `scripts/build-firmware.sh` in any editor and
+  flashed with STM32CubeProgrammer over the ST-LINK/V2 (D12). See [`firmware/`](firmware/).
 - Preliminary model and poster: see [`poster/README.md`](poster/README.md).
 
 ## Team

@@ -1,6 +1,6 @@
 # Team workflow
 
-All four members are equally responsible for all work packages. This document describes how we plan, branch, commit,
+All members are equally responsible for all work packages. This document describes how we plan, branch, commit,
 review, test and release.
 
 ## Development methodology

@@ -1,0 +1,2 @@
+; T17 run 3 (logger with --firmware-version aaaaaaa)
+send # start role=gateway fw=1a2b3c4

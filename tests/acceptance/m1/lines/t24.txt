@@ -1,0 +1,3 @@
+; T24 step 2: start line, then the dry air heartbeat
+send # start role=gateway fw=1a2b3c4
+send F,-80.0,8.00,none,01000101000000000102d80edc05905f0100dc0c

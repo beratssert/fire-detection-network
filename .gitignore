@@ -6,6 +6,7 @@ __pycache__/
 .ruff_cache/
 .coverage
 coverage.xml
+coverage-*.xml
 htmlcov/
 .ipynb_checkpoints/
 venv/
@@ -21,6 +22,9 @@ poster/*.fls
 poster/*.fdb_latexmk
 poster/poster.pdf
 
+# Tools installed by scripts/setup.sh (Arm GNU Toolchain, about 1 GB)
+.tools/
+
 # Firmware build outputs
 build/
 firmware/**/Debug/
@@ -34,8 +38,11 @@ firmware/**/*.map
 firmware/**/*.list
 firmware/**/*.d
 .metadata/
-# STM32CubeIDE: user-specific settings (.project, .cproject and .ioc are committed)
-firmware/**/.settings/language.settings.xml
+# IDE project files: the firmware is built with CMake (D12); CMakeLists.txt and the .ioc are the only build settings
+firmware/**/.project
+firmware/**/.cproject
+firmware/**/.settings/
+cmake-build-*/
 
 # Secrets: keep every real key and token in secrets/ (docs/key-management.md).
 # The names below mirror scripts/check_secrets.py and catch files that were put elsewhere.

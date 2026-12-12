@@ -1,6 +1,6 @@
 # Team workflow
 
-All four members are equally responsible for all work packages. This document describes how we plan, branch, commit,
+All members are equally responsible for all work packages. This document describes how we plan, branch, commit,
 review, test and release.
 
 ## Development methodology
@@ -125,13 +125,15 @@ Install first:
 Then, once per clone, in a terminal (**Git Bash** on Windows):
 
 ```bash
-bash scripts/setup.sh     # creates .venv, installs the check tools, enables the git hooks
-bash scripts/test.sh      # runs all checks
+bash scripts/setup.sh           # creates .venv, installs the check and build tools, enables the git hooks
+bash scripts/test.sh            # runs all checks
+bash scripts/build-firmware.sh  # builds the firmware for the board
 ```
 
 The hooks and scripts find `.venv` by themselves; it does not have to be activated. Another interpreter can be named in
-the `PYTHON` environment variable. Firmware host tests will also need CMake and a C compiler; the tools and their
-versions are fixed together with the first firmware code.
+the `PYTHON` environment variable. `setup.sh` also installs CMake, Ninja and the Arm GNU Toolchain in the versions of
+[firmware/README.md](../firmware/README.md#installation); a host C compiler and STM32CubeProgrammer are installed by
+hand as described there.
 
 - `pre-commit` hook: runs `scripts/test.sh` on a copy of the **staged** files, so unstaged changes do not hide errors;
   the commit is not made if a check fails. The slower end-to-end tests of the hooks run only when `.githooks/` or
@@ -150,16 +152,22 @@ request.
 
 | Workflow | Runs on | Checks |
 |---|---|---|
-| `ci.yml` | every pull request; pushes to `main` and `milestone/*` | `scripts/test.sh` (secret check, file size check, ruff lint and format, pytest, host tests), gitleaks secret scan, SonarQube Cloud analysis; set-up, checks and hooks on Linux, Windows and macOS |
+| `ci.yml` | every pull request; pushes to `main` and `milestone/*` | `scripts/test.sh` (secret check, file size check, ruff lint and format, pytest, host tests), gitleaks secret scan, coverage reports, board build of the firmware (`arm-none-eabi-gcc`), SonarQube Cloud analysis; set-up (with the firmware tools), board build, checks and hooks on Linux, Windows and macOS |
 | `commits.yml` | every pull request | frozen files unchanged; message format **and** `scripts/test.sh` for **each commit** in the pull request |
 | `poster.yml` | manual only | re-runs the archived model and builds the poster PDF (artifact); reproducibility diff of `poster/results/` (report only) |
-| `firmware.yml` | added with the first firmware code | host unit tests, cross-compiled build, static analysis, firmware binaries built with the all-zero key template (artifact) |
+| `firmware.yml` | added with the first firmware release | firmware binaries built with the all-zero key template (artifact); host tests, board build and static analysis already run in `ci.yml` |
 | `release.yml` | milestone tags | GitHub release with generated notes; firmware binaries are attached once the firmware workflow exists |
 
 **Quality gate.** SonarQube Cloud analyses every pull request and reports a "Quality Gate" status (check
 `SonarCloud Code Analysis`). A GitHub ruleset on `main` and `milestone/*` requires a pull request with one approval,
-the checks `ci`, `commits`, the three `setup` checks (later also `firmware`) and the quality gate, and forbids force
-pushes and branch deletion. Code that does not pass cannot be merged. Pushes to task branches are not blocked by
+the checks `ci`, `commits`, the three `setup` checks and the quality gate, and forbids force
+pushes and branch deletion. Code that does not pass cannot be merged.
+
+**Coverage.** The quality gate requires test coverage of the new code. SonarQube Cloud does not run the tests: the
+`ci` job runs them again with coverage (`pytest-cov` for Python, `gcov`/`gcovr` for the firmware host tests) and
+passes the reports to the analysis (`sonar-project.properties`). Code that runs only on the board (`firmware/Core/`)
+is not counted; it is tested on the board. Files in `tests/` folders are tests, not code to be covered. The C code is
+analysed with the compile commands of the board build, that is for the 32-bit target. Pushes to task branches are not blocked by
 quality on GitHub.com; the gate applies when the branch is merged.
 
 **Action versions.** GitHub's own actions (`actions/*`) are used by major version; third-party actions are pinned to a

@@ -96,9 +96,9 @@ def architecture():
         color=ORANGE,
     )
     y0, h = 0.35, 0.75
-    x, unit = 0.3, 15.4 / 27
+    x, unit = 0.3, 15.4 / 28
     for name, size, col in [
-        ("header 7 B", 7, "#DBEAFE"),
+        ("header 8 B", 8, "#DBEAFE"),
         ("data 12 B", 12, "#DCFCE7"),
         ("tag 8 B (AES-256-CCM)", 8, "#FFEDD5"),
     ]:
@@ -108,7 +108,7 @@ def architecture():
     ax.text(
         0.3,
         y0 + h + 0.15,
-        "Frame (27 B); header = node ID 2 B + epoch low byte 1 B + counter 4 B",
+        "Frame (28 B); header = node ID 2 B + hop count 1 B + epoch low byte 1 B + counter 4 B",
         fontsize=7.2,
         color=NAVY,
         weight="bold",
@@ -130,9 +130,9 @@ def entity(ax, x, y, w, name, fields):
 
 
 def data_model():
-    fig, ax = plt.subplots(figsize=(7.2, 1.85))
+    fig, ax = plt.subplots(figsize=(7.2, 1.95))
     ax.set_xlim(0, 14.4)
-    ax.set_ylim(2.85, 6.5)
+    ax.set_ylim(2.55, 6.5)
     ax.axis("off")
     entity(
         ax,
@@ -142,12 +142,13 @@ def data_model():
         "TestRun",
         [
             "run_id (PK)",
-            "date, start/end time",
-            "site (campus / forest)",
+            "start/end time (UTC)",
+            "site (lab / campus / forest)",
             "placement (trunk 2.5 m / ground)",
-            "spreading factor, TX power",
+            "SF, bandwidth, CR, TX power",
             "distance or topology",
-            "firmware version, notes",
+            "firmware and logger version",
+            "notes",
         ],
     )
     entity(
@@ -175,12 +176,13 @@ def data_model():
             "run_id (FK), node_id (FK)",
             "rx_time (laptop clock)",
             "epoch, counter",
-            "msg_type (data / alarm / heartbeat)",
+            "msg_type (heartbeat / alarm), alarm_flags",
             "hop_count",
             "temperature, humidity, gas_resistance",
             "battery_voltage",
             "rssi, snr (at gateway)",
             "tag_ok, reject_reason",
+            "raw_frame (hex)",
         ],
     )
     for x1, x2, a, b in [(4.1, 5.0, "1", "N"), (10.3, 9.4, "1", "N")]:

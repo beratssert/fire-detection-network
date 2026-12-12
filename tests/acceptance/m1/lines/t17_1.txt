@@ -1,0 +1,3 @@
+; T17 run 1
+send # start role=gateway fw=1a2b3c4-dirty
+send # start role=gateway fw=1a2b3c4-dirty

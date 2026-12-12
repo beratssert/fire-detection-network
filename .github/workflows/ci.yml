@@ -31,6 +31,28 @@ jobs:
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # SonarQube Cloud does not run the tests; it reads which lines the tests ran from these reports.
+      - name: Coverage
+        run: |
+          python -m pytest -q --cov --cov-report=xml:coverage.xml
+          cmake -S firmware/tests -B build/coverage -DHOST_TEST_COVERAGE=ON > /dev/null
+          cmake --build build/coverage > /dev/null
+          ctest --test-dir build/coverage --output-on-failure
+          gcovr --root . --filter firmware/lib/ --sonarqube coverage-c.xml build/coverage
+      # Board build with the tool versions of firmware/README.md (CMake and Ninja come from requirements-dev.txt). It
+      # checks that the firmware builds, and its compile commands let SonarQube Cloud analyse the C code for the 32-bit
+      # target.
+      - name: Firmware build
+        run: |
+          python scripts/install_arm_toolchain.py
+          bash scripts/build-firmware.sh Debug node 1
+          bash scripts/build-firmware.sh
+      # Enabled by the repository variable SONAR_ENABLED=true once SonarQube Cloud is set up (management/WORKFLOW.md).
+      - name: SonarQube Cloud analysis
+        if: vars.SONAR_ENABLED == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   setup:
     # The set-up script, the checks and the hooks have to work on every system the team uses.
@@ -52,6 +74,9 @@ jobs:
       - name: Checks and tests
         shell: bash
         run: bash scripts/test.sh
+      - name: Firmware build with the tools of the set-up script
+        shell: bash
+        run: bash scripts/build-firmware.sh
       - name: Hooks
         shell: bash
         run: |
@@ -61,17 +86,3 @@ jobs:
           git commit --allow-empty --fixup HEAD
           git init --bare -q ../hook-test.git
           git push -q ../hook-test.git HEAD:refs/heads/hook-test
-
-  sonar:
-    # Enabled by the repository variable SONAR_ENABLED=true once SonarQube Cloud is set up (management/WORKFLOW.md).
-    needs: ci
-    if: vars.SONAR_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: SonarQube Cloud analysis
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

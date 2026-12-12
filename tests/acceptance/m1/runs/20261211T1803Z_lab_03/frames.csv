@@ -1,0 +1,1 @@
+frame_id,run_id,node_id,rx_time,epoch,counter,msg_type,alarm_flags,hop_count,temperature,humidity,gas_resistance,battery_voltage,rssi,snr,tag_ok,reject_reason,raw_frame
